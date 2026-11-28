@@ -6,7 +6,7 @@ namespace Memo.Domain.Entities;
 public sealed class Company : AuditableEntity
 {
     public string Name { get; private set; } = null!;
-    public decimal Commission { get; private set; }
+    public decimal CommissionPercentage { get; private set; }
 
     private Company() { }
 
@@ -15,7 +15,7 @@ public sealed class Company : AuditableEntity
         Validations(name, commission);
 
         Name = name;
-        Commission = commission;
+        CommissionPercentage = commission;
     }
 
     public void Update(string name, decimal commission)
@@ -23,7 +23,7 @@ public sealed class Company : AuditableEntity
         Validations(name, commission);
 
         Name = name;
-        Commission = commission;
+        CommissionPercentage = commission;
     }
 
     private void Validations(string name, decimal commission)

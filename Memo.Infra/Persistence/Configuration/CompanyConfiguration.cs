@@ -12,6 +12,6 @@ internal sealed class CompanyConfiguration : IEntityTypeConfiguration<Company>
         builder.HasKey(company => company.Id);
         builder.Property(company => company.Name).IsRequired().HasMaxLength(100);
         builder.HasIndex(company => company.Name).IsUnique().HasFilter(""" "IsDeleted" = false""");
-        builder.Property(company => company.Commission).IsRequired().HasPrecision(5, 2);
+        builder.Property(company => company.CommissionPercentage).IsRequired().HasPrecision(5, 2);
     }
 }

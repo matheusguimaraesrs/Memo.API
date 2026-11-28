@@ -97,7 +97,7 @@ public sealed class CompanyRepositoryTests
 
         var updatedCompany = await repository.GetByIdAsync(company.Id,  CancellationToken.None);
         updatedCompany!.Name.Should().Be(company.Name);
-        updatedCompany.Commission.Should().Be(company.Commission);
+        updatedCompany.CommissionPercentage.Should().Be(company.CommissionPercentage);
     }
     
     [Fact]
