@@ -33,7 +33,7 @@ public sealed class CreateCompanyCommandHandlerTests
         company.Should().NotBeNull();
         company.Id.Should().NotBeEmpty();
         company.Name.Should().Be("Name Test");
-        company.Commission.Should().Be(80);
+        company.CommissionPercentage.Should().Be(80);
         result.Should().Be(company.Id);
         _repository.Received(1).Add(Arg.Any<Company>());
         await _unitOfWork.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());

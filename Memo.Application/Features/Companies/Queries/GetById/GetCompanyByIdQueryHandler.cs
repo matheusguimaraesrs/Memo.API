@@ -16,6 +16,6 @@ internal sealed class GetCompanyByIdQueryHandler(ICompanyRepository repository)
         if (company is null)
             throw new EntityNotFoundException<Company>();
 
-        return new CompanyResponse(company.Id, company.Name, company.Commission);
+        return new CompanyResponse(company.Id, company.Name, company.CommissionPercentage);
     }
 }

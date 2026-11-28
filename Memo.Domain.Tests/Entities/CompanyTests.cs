@@ -21,7 +21,7 @@ public sealed class CompanyTests
         company.Should().NotBeNull();
         company.Id.Should().NotBeEmpty();
         company.Name.Should().Be("test name");
-        company.Commission.Should().Be(80);
+        company.CommissionPercentage.Should().Be(80);
         
         //Audit tests
         company.CreatedAt.Should().BeCloseTo(DateTime.UtcNow, TimeSpan.FromSeconds(2));
@@ -47,7 +47,7 @@ public sealed class CompanyTests
         company.Update("New Name", 70);
 
         company.Name.Should().Be("New Name");
-        company.Commission.Should().Be(70);
+        company.CommissionPercentage.Should().Be(70);
     }
 
     [Theory]

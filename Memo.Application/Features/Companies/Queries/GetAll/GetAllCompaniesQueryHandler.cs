@@ -17,7 +17,7 @@ internal sealed class GetAllCompaniesQueryHandler(ICompanyRepository repository)
             ct);
 
         IReadOnlyList<CompanyResponse> companies = pagedList.Items
-            .Select(company => new CompanyResponse(company.Id, company.Name, company.Commission))
+            .Select(company => new CompanyResponse(company.Id, company.Name, company.CommissionPercentage))
             .ToList();
 
         return new PagedList<CompanyResponse>(

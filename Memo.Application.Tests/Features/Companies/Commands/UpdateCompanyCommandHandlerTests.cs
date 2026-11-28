@@ -29,7 +29,7 @@ public sealed class UpdateCompanyCommandHandlerTests
         var result = await _handler.HandleAsync(command, CancellationToken.None);
 
         company.Name.Should().Be("New Name");
-        company.Commission.Should().Be(70);
+        company.CommissionPercentage.Should().Be(70);
         result.Should().Be(company.Id);
 
         _repository.Received(1).Update(company);
