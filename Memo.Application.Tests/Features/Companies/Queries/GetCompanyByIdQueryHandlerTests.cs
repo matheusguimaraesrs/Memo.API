@@ -33,7 +33,7 @@ public sealed class GetCompanyByIdQueryHandlerTests
         result.Should().NotBeNull();
         result.Id.Should().Be(companies[0].Id);
         result.Name.Should().Be("Company One");
-        result.Commission.Should().Be(80);
+        result.CommissionPercentage.Should().Be(80);
 
         await _repository.Received(1).GetByIdAsync(companies[0].Id, Arg.Any<CancellationToken>()); 
     }

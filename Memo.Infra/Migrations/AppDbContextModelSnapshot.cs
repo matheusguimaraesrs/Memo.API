@@ -28,7 +28,7 @@ namespace Memo.Infra.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
-                    b.Property<decimal>("Commission")
+                    b.Property<decimal>("CommissionPercentage")
                         .HasPrecision(5, 2)
                         .HasColumnType("numeric(5,2)");
 
@@ -273,7 +273,7 @@ namespace Memo.Infra.Migrations
                     b.HasOne("Memo.Domain.Entities.Company", null)
                         .WithMany()
                         .HasForeignKey("CompanyId")
-                        .OnDelete(DeleteBehavior.Restrict)
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 #pragma warning restore 612, 618
