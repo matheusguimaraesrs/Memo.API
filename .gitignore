@@ -41,3 +41,5 @@ Thumbs.db
 # Docker
 docker-compose.override.yml
 
+#json
+entities.json
