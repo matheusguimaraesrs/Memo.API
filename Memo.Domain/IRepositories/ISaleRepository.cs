@@ -1,0 +1,13 @@
+using Memo.Domain.Common;
+using Memo.Domain.Entities;
+
+namespace Memo.Domain.IRepositories;
+
+public interface ISaleRepository
+{
+    Task<PagedList<Sale>> GetPagedAsync(int page, int pageSize, CancellationToken ct);
+    Task<Sale?> GetByIdAsync(Guid id, CancellationToken ct);
+    Sale Add(Sale sale);
+    Sale Update(Sale sale);
+    Sale Delete(Sale sale);
+}
