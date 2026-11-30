@@ -23,16 +23,16 @@ public sealed class Sale : AuditableEntity
         DateTime saleDate, 
         TypeSale typeSale, 
         decimal amount, 
-        decimal commission)
+        decimal commissionPercentage)
     {
-        Validate(customerId, companyId, sellerId, saleDate, typeSale, amount, commission);
+        Validate(customerId, companyId, sellerId, saleDate, typeSale, amount, commissionPercentage);
         CustomerId = customerId;
         CompanyId = companyId;
         SellerId = sellerId;
         SaleDate = saleDate;
         TypeSale = typeSale;
         Amount = amount;
-        Commission = commission;
+        Commission = CalculateCommission(typeSale, amount, commissionPercentage);
     }
     
     public void Update(
@@ -42,16 +42,16 @@ public sealed class Sale : AuditableEntity
         DateTime saleDate, 
         TypeSale typeSale, 
         decimal amount, 
-        decimal commission)
+        decimal commissionPercentage)
     {
-        Validate(customerId, companyId, sellerId, saleDate, typeSale, amount, commission);
+        Validate(customerId, companyId, sellerId, saleDate, typeSale, amount, commissionPercentage);
         CustomerId = customerId;
         CompanyId = companyId;
         SellerId = sellerId;
         SaleDate = saleDate;
         TypeSale = typeSale;
         Amount = amount;
-        Commission = commission;
+        Commission = CalculateCommission(typeSale, amount, commissionPercentage);
     }
     
     private static void Validate(
@@ -61,7 +61,7 @@ public sealed class Sale : AuditableEntity
         DateTime saleDate, 
         TypeSale typeSale, 
         decimal amount, 
-        decimal commission)
+        decimal commissionPercentage)
     {
         if (customerId == Guid.Empty)
             throw new DomainException("Customer cannot be empty.");
@@ -69,8 +69,8 @@ public sealed class Sale : AuditableEntity
             throw new DomainException("Company cannot be empty.");
         if (sellerId == Guid.Empty)
             throw new DomainException("Seller cannot be empty.");
-        if (saleDate > DateTime.UtcNow)
-            throw new DomainException("Date cannot be in the future.");
+        if (saleDate > DateTime.UtcNow || saleDate == default)
+            throw new DomainException("Date cannot be empty or in the future.");
         if (!Enum.IsDefined(typeSale))
             throw new DomainException("Invalid type sale.");
         if (amount < 0)
@@ -79,9 +79,14 @@ public sealed class Sale : AuditableEntity
             throw new DomainException("Sale amount must be greater than zero.");
         if (amount != 0 && typeSale == TypeSale.FREE_SAMPLE)
             throw new DomainException("Free samples must have an amount of zero.");
-        if (commission < 0)
-            throw new DomainException("Commission cannot be negative.");
-        if (commission > 0 && typeSale == TypeSale.FREE_SAMPLE)
-            throw new DomainException("Free samples cannot have a commission.");
+        if (commissionPercentage <= 0 || commissionPercentage > 100)
+            throw new DomainException("Commission percentage must be between 0 and 100.");
+    }
+
+    private static decimal CalculateCommission(TypeSale typeSale, decimal amount, decimal commissionPercentage)
+    {
+        if (typeSale == TypeSale.FREE_SAMPLE)
+            return 0m;
+        return Math.Round(amount * (commissionPercentage / 100m), 2, MidpointRounding.AwayFromZero);
     }
 }
