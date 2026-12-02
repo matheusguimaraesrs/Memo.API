@@ -7,6 +7,6 @@ internal sealed class DeleteProductValidator : AbstractValidator<DeleteProductCo
     public DeleteProductValidator()
     {
         RuleFor(product => product.Id)
-            .NotEmpty().WithMessage("Id is required.");
+            .NotEmpty().WithMessage("O identificador é obrigatório.");
     }
 }

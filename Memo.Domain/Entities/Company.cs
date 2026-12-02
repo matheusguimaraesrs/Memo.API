@@ -29,8 +29,8 @@ public sealed class Company : AuditableEntity
     private void Validations(string name, decimal commission)
     {
         if (string.IsNullOrWhiteSpace(name))
-            throw new DomainException("Company name cannot be null or empty.");
+            throw new DomainException("O nome da empresa não pode ser nulo ou vazio.");
         if (commission < 0 || commission > 100)
-            throw new DomainException("Commission must be between 0% and 100%.");
+            throw new DomainException("A comissão deve estar entre 0% e 100%.");
     }
 }

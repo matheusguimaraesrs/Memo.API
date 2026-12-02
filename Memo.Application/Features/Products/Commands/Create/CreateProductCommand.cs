@@ -6,4 +6,4 @@ public sealed record CreateProductCommand(
     string Name, 
     string? Description, 
     decimal UnitPrice, 
-    Guid CompanyId) : IRequest<Guid>;
+    Guid? CompanyId) : IRequest<Guid>;

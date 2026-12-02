@@ -7,9 +7,9 @@ internal sealed class GetAllProductsValidator : AbstractValidator<GetAllProducts
     public GetAllProductsValidator()
     {
         RuleFor(query => query.Page)
-            .GreaterThan(0).WithMessage("Page must be greater than zero.");
+            .GreaterThan(0).WithMessage("O número da página deve ser maior que zero.");
         
         RuleFor(query => query.PageSize)
-            .InclusiveBetween(10, 100).WithMessage("Page size must be between 10 and 100.");
+            .InclusiveBetween(10, 100).WithMessage("A quantidade por página deve estar entre 10 e 100.");
     }
 }

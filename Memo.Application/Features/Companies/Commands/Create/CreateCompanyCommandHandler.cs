@@ -12,7 +12,7 @@ internal sealed class CreateCompanyCommandHandler(
 {
     public async Task<Guid> HandleAsync(CreateCompanyCommand request, CancellationToken ct)
     {
-        Company company = new Company(request.Name, request.CommissionPercentage);
+        Company company = new Company(request.Name, request.CommissionPercentage!.Value);
 
         repository.Add(company);
         await unitOfWork.SaveChangesAsync(ct);

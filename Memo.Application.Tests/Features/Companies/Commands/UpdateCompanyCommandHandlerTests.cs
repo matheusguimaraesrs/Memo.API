@@ -47,4 +47,15 @@ public sealed class UpdateCompanyCommandHandlerTests
         _repository.DidNotReceive().Update(Arg.Any<Company>());
         await _unitOfWork.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
     }
+
+    [Fact]
+    public void Validator_NullCommission_ReturnsValidationError()
+    {
+        var result = new UpdateCompanyValidator()
+            .Validate(new UpdateCompanyCommand(Guid.NewGuid(), "Valid Name", null));
+
+        result.Errors.Should().ContainSingle(error =>
+            error.PropertyName == nameof(UpdateCompanyCommand.CommissionPercentage) &&
+            error.ErrorMessage == "Comissão é obrigatória.");
+    }
 }

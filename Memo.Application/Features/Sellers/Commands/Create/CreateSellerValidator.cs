@@ -7,15 +7,15 @@ internal sealed class CreateSellerValidator : AbstractValidator<CreateSellerComm
     public CreateSellerValidator()
     {
         RuleFor(seller => seller.Name)
-            .NotEmpty().WithMessage("Name is required.")
-            .MaximumLength(100).WithMessage("Name must be not exceed 100 characters.");
+            .NotEmpty().WithMessage("Nome é obrigatório.")
+            .MaximumLength(100).WithMessage("Nome deve ter no máximo 100 caracteres.");
         
         RuleFor(seller => seller.Login)
-            .NotEmpty().WithMessage("Login is required.")
-            .MaximumLength(15).WithMessage("Login must be not exceed 15 characters.");
+            .NotEmpty().WithMessage("O login é obrigatório.")
+            .MaximumLength(15).WithMessage("O login deve ter no máximo 15 caracteres.");
         
         RuleFor(seller => seller.Password)
-            .NotEmpty().WithMessage("Password is required.")
-            .MaximumLength(20).WithMessage("Password must be not exceed 20 characters.");
+            .NotEmpty().WithMessage("A senha é obrigatória.")
+            .MaximumLength(20).WithMessage("A senha deve ter no máximo 20 caracteres.");
     }
 }

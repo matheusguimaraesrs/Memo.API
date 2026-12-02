@@ -7,34 +7,34 @@ internal sealed class CreateCustomerValidator : AbstractValidator<CreateCustomer
     public CreateCustomerValidator()
     {
         RuleFor(customer => customer.Name)
-            .NotEmpty().WithMessage("Name is required.")
-            .MaximumLength(100).WithMessage("Name must be not exceed 100 characters.");
+            .NotEmpty().WithMessage("Nome é obrigatório.")
+            .MaximumLength(100).WithMessage("Nome deve ter no máximo 100 caracteres.");
         
         RuleFor(customer => customer.Address)
-            .NotNull().WithMessage("Address is required.");
+            .NotNull().WithMessage("O endereço é obrigatório.");
         
         RuleFor(customer => customer.Address.PostalCode)
-            .NotEmpty().WithMessage("Postal code is required.")
+            .NotEmpty().WithMessage("O CEP é obrigatório.")
             .Must(pc => pc.Length == 8 && pc.All(char.IsDigit))
-            .WithMessage("Postal code must contain 8 digits.");
+            .WithMessage("O CEP deve conter 8 dígitos.");
 
         RuleFor(customer => customer.Address.Number)
-            .NotEmpty().WithMessage("Address number is required.")
-            .MaximumLength(20).WithMessage("Address number must not exceed 20 characters.");
+            .NotEmpty().WithMessage("O número do endereço é obrigatório.")
+            .MaximumLength(20).WithMessage("O número do endereço deve ter no máximo 20 caracteres.");
 
         RuleFor(customer => customer.Address.Street)
-            .NotEmpty().WithMessage("Street is required.")
-            .MaximumLength(150).WithMessage("Street must not exceed 150 characters.");
+            .NotEmpty().WithMessage("A rua é obrigatória.")
+            .MaximumLength(150).WithMessage("A rua deve ter no máximo 150 caracteres.");
 
         RuleFor(customer => customer.Address.Neighborhood)
-            .NotEmpty().WithMessage("Neighborhood is required.")
-            .MaximumLength(100).WithMessage("Neighborhood must not exceed 100 characters.");
+            .NotEmpty().WithMessage("O bairro é obrigatório.")
+            .MaximumLength(100).WithMessage("O bairro deve ter no máximo 100 caracteres.");
 
         RuleFor(customer => customer.Address.City)
-            .NotEmpty().WithMessage("City is required.")
-            .MaximumLength(100).WithMessage("City must not exceed 100 characters.");
+            .NotEmpty().WithMessage("A cidade é obrigatória.")
+            .MaximumLength(100).WithMessage("A cidade deve ter no máximo 100 caracteres.");
 
         RuleFor(customer => customer.Address.State)
-            .IsInEnum().WithMessage("State is invalid.");
+            .IsInEnum().WithMessage("O estado é inválido.");
     }
 }

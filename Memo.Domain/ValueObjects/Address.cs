@@ -41,16 +41,16 @@ public sealed record Address
         BrazilianState state)
     {
         if (string.IsNullOrWhiteSpace(postalCode))
-            throw new DomainException("Postal code cannot be null or empty.");
+            throw new DomainException("O CEP não pode ser nulo ou vazio.");
         if (string.IsNullOrWhiteSpace(number))
-            throw new DomainException("Address number cannot be null or empty.");
+            throw new DomainException("O número do endereço não pode ser nulo ou vazio.");
         if (string.IsNullOrWhiteSpace(street))
-            throw new DomainException("Street cannot be null or empty.");
+            throw new DomainException("A rua não pode ser nula ou vazia.");
         if (string.IsNullOrWhiteSpace(neighborhood))
-            throw new DomainException("Neighborhood cannot be null or empty.");
+            throw new DomainException("O bairro não pode ser nulo ou vazio.");
         if (string.IsNullOrWhiteSpace(city))
-            throw new DomainException("City cannot be null or empty.");
+            throw new DomainException("A cidade não pode ser nula ou vazia.");
         if (!Enum.IsDefined(state))
-            throw new DomainException("State is invalid.");
+            throw new DomainException("O estado é inválido.");
     }
 }

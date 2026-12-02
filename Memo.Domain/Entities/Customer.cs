@@ -28,8 +28,8 @@ public sealed class Customer : AuditableEntity
     private static void Validate(string name, Address address)
     {
         if (string.IsNullOrWhiteSpace(name))
-            throw new DomainException("Customer name cannot be null or empty.");
+            throw new DomainException("O nome do cliente não pode ser nulo ou vazio.");
         if (address is null)
-            throw new DomainException("Address cannot be null or empty.");
+            throw new DomainException("O endereço não pode ser nulo ou vazio.");
     }
 }

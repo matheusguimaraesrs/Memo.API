@@ -13,7 +13,8 @@ internal sealed class CreateProductCommandHandler(
 {
     public async Task<Guid> HandleAsync(CreateProductCommand request, CancellationToken ct)
     {
-        Company? company = await companyRepository.GetByIdAsync(request.CompanyId, ct);
+        Guid companyId = request.CompanyId!.Value;
+        Company? company = await companyRepository.GetByIdAsync(companyId, ct);
         
         if (company is null)
             throw new EntityNotFoundException<Company>();
@@ -22,7 +23,7 @@ internal sealed class CreateProductCommandHandler(
             request.Name, 
             request.Description, 
             request.UnitPrice, 
-            request.CompanyId);
+            companyId);
 
         repository.Add(product);
         await unitOfWork.SaveChangesAsync(ct);
