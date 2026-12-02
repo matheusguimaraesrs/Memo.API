@@ -12,6 +12,10 @@ Accept: application/json
 @sellerId = 00000000-0000-0000-0000-000000000005
 @productId = 00000000-0000-0000-0000-000000000006
 
+### Get billed sale payment data for the dashboard
+GET {{Memo.API_HostAddress}}/api/dashboard/sales-cash-flow
+Accept: application/json
+
 ### List installments for a sale
 GET {{Memo.API_HostAddress}}/api/installments/sale/{{saleId}}
 Accept: application/json

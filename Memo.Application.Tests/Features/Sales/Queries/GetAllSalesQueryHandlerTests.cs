@@ -43,6 +43,7 @@ public sealed class GetAllSalesQueryHandlerTests
         result.Items.Should().ContainSingle();
         result.Items[0].Id.Should().Be(sale.Id);
         result.Items[0].Commission.Should().Be(10m);
+        result.Items[0].IsPaid.Should().BeFalse();
         result.Page.Should().Be(1);
         result.PageSize.Should().Be(10);
         result.TotalItems.Should().Be(12);

@@ -35,6 +35,8 @@ internal sealed class GetSaleByIdQueryHandler(ISaleRepository repository)
                     sale.Invoice.Id,
                     sale.Invoice.SaleId,
                     sale.Invoice.InvoiceNumber,
-                    sale.Invoice.BillingDate));
+                    sale.Invoice.BillingDate),
+            sale.IsPartiallyPaid,
+            sale.IsPaid);
     }
 }

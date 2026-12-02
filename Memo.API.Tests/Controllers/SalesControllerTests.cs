@@ -61,7 +61,9 @@ public sealed class SalesControllerTests
             null,
             0,
             null,
-            null);
+            null,
+            false,
+            false);
         _mediator.SendAsync(Arg.Any<GetSaleByIdQuery>(), Arg.Any<CancellationToken>())
             .Returns(response);
 

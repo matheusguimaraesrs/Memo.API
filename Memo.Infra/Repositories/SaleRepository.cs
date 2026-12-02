@@ -14,11 +14,19 @@ internal sealed class SaleRepository(AppDbContext context, IPaginationService pa
         IQueryable<Sale> query = context.Sales
             .AsNoTracking()
             .Include(sale => sale.Invoice)
+            .Include(sale => sale.Installments)
             .OrderBy(sale => sale.CreatedAt)
             .ThenBy(sale => sale.Id);
 
         return await pagination.PaginateAsync(query, page, pageSize, ct);
     }
+
+    public async Task<IReadOnlyList<Sale>> GetInvoicedWithInstallmentsAsync(CancellationToken ct) =>
+        await context.Sales
+            .AsNoTracking()
+            .Where(sale => sale.Invoice != null)
+            .Include(sale => sale.Installments)
+            .ToListAsync(ct);
 
     public async Task<Sale?> GetByIdAsync(Guid id, CancellationToken ct)
     {

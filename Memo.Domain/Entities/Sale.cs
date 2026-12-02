@@ -23,6 +23,10 @@ public sealed class Sale : AuditableEntity
     public Invoice? Invoice { get; private set; }
     public IReadOnlyCollection<SaleItem> Items => _items.AsReadOnly();
     public IReadOnlyCollection<Installment> Installments => _installments.AsReadOnly();
+    public bool IsPartiallyPaid =>
+        _installments.Any(installment => installment.IsPaid) &&
+        _installments.Any(installment => !installment.IsPaid);
+    public bool IsPaid => _installments.Count > 0 && _installments.All(installment => installment.IsPaid);
 
     private Sale() { }
 

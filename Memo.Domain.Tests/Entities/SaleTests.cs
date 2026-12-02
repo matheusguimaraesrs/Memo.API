@@ -88,6 +88,29 @@ public sealed class SaleTests
     }
 
     [Fact]
+    public void IsPaid_RequiresAtLeastOneInstallmentAndAllInstallmentsPaid()
+    {
+        Sale sale = CreateSale(amount: 10m);
+        sale.IsPaid.Should().BeFalse();
+
+        sale.ConfigurePaymentTerms(
+            2,
+            DateOnly.FromDateTime(DateTime.UtcNow).AddDays(1),
+            7);
+        sale.RegisterInvoice("NF-123", DateOnly.FromDateTime(DateTime.UtcNow));
+        Installment[] installments = sale.Installments.ToArray();
+
+        sale.IsPartiallyPaid.Should().BeFalse();
+        installments[0].MarkAsPaid(DateTimeOffset.UtcNow);
+        sale.IsPartiallyPaid.Should().BeTrue();
+        sale.IsPaid.Should().BeFalse();
+
+        installments[1].MarkAsPaid(DateTimeOffset.UtcNow);
+        sale.IsPartiallyPaid.Should().BeFalse();
+        sale.IsPaid.Should().BeTrue();
+    }
+
+    [Fact]
     public void RegisterInvoice_UsesFixedCashDueDateInsteadOfBillingDate()
     {
         Sale sale = CreateSale(amount: 25m);
