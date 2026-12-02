@@ -7,6 +7,10 @@ Accept: application/json
 
 @saleId = 00000000-0000-0000-0000-000000000001
 @installmentId = 00000000-0000-0000-0000-000000000002
+@customerId = 00000000-0000-0000-0000-000000000003
+@companyId = 00000000-0000-0000-0000-000000000004
+@sellerId = 00000000-0000-0000-0000-000000000005
+@productId = 00000000-0000-0000-0000-000000000006
 
 ### List installments for a sale
 GET {{Memo.API_HostAddress}}/api/installments/sale/{{saleId}}
@@ -25,5 +29,29 @@ Content-Type: application/json
 PATCH {{Memo.API_HostAddress}}/api/installments/{{installmentId}}/paid
 Accept: application/json
 
+### Unmark an installment as paid
+PATCH {{Memo.API_HostAddress}}/api/installments/{{installmentId}}/unpaid
+Accept: application/json
+
 ### Remove an unpaid installment plan
 DELETE {{Memo.API_HostAddress}}/api/installments/sale/{{saleId}}
+
+### Create a sale and its installment plan in one request
+POST {{Memo.API_HostAddress}}/api/sales
+Content-Type: application/json
+
+{
+  "customerId": "{{customerId}}",
+  "companyId": "{{companyId}}",
+  "sellerId": "{{sellerId}}",
+  "saleDate": "2026-12-02T10:00:00Z",
+  "typeSale": "SALE",
+  "items": [
+    {
+      "productId": "{{productId}}",
+      "quantity": 1
+    }
+  ],
+  "installmentCount": 3,
+  "firstDueDate": "2027-01-02"
+}

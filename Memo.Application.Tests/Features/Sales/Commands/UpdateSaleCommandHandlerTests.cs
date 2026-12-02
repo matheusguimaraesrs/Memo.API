@@ -4,6 +4,7 @@ using Memo.Application.Features.Sales.Commands.Update;
 using Memo.Domain.Common;
 using Memo.Domain.Entities;
 using Memo.Domain.Enums;
+using Memo.Domain.Exceptions;
 using Memo.Domain.IRepositories;
 using NSubstitute;
 
@@ -71,5 +72,136 @@ public sealed class UpdateSaleCommandHandlerTests
         await _productRepository.DidNotReceive()
             .GetByIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
         await _unitOfWork.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task HandleAsync_CashPayment_RemovesUnpaidInstallmentPlan()
+    {
+        Sale sale = CreateSaleWithPlan(out Customer customer, out Company company, out Seller seller, out Guid productId);
+        ConfigureReferences(sale, customer, company, seller);
+        var handler = CreateHandler();
+        var command = new UpdateSaleCommand(
+            sale.Id,
+            customer.Id,
+            company.Id,
+            seller.Id,
+            DateTime.UtcNow,
+            TypeSale.SALE,
+            [new SaleItemInput(productId, 1)],
+            IsInstallmentPayment: false);
+
+        await handler.HandleAsync(command, CancellationToken.None);
+
+        sale.Installments.Should().BeEmpty();
+        await _unitOfWork.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task HandleAsync_InstallmentPayment_CannotReplacePlanWithPaidInstallments()
+    {
+        Sale sale = CreateSaleWithPlan(out Customer customer, out Company company, out Seller seller, out Guid productId);
+        sale.Installments.First().MarkAsPaid(DateTimeOffset.UtcNow);
+        ConfigureReferences(sale, customer, company, seller);
+        var handler = CreateHandler();
+        var command = new UpdateSaleCommand(
+            sale.Id,
+            customer.Id,
+            company.Id,
+            seller.Id,
+            DateTime.UtcNow,
+            TypeSale.SALE,
+            [new SaleItemInput(productId, 1)],
+            IsInstallmentPayment: true,
+            InstallmentCount: 3,
+            FirstDueDate: new DateOnly(2026, 12, 10));
+
+        Func<Task> act = async () => await handler.HandleAsync(command, CancellationToken.None);
+
+        await act.Should().ThrowAsync<DomainException>()
+            .WithMessage("Não é possível remover um plano que possui parcelas pagas.");
+        sale.Installments.Should().HaveCount(2);
+        await _unitOfWork.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task HandleAsync_InstallmentPayment_CreatesPlanWhenNoneExists()
+    {
+        var customer = new Customer(
+            "Customer",
+            new Memo.Domain.ValueObjects.Address(
+                "01001000", "100", "Main Street", "Downtown", "São Paulo", BrazilianState.SP));
+        var company = new Company("Company", 10m);
+        var seller = new Seller("Seller", "seller.login", "password");
+        Guid productId = Guid.NewGuid();
+        var sale = new Sale(
+            customer.Id,
+            company.Id,
+            seller.Id,
+            DateTime.UtcNow,
+            TypeSale.SALE,
+            [new SaleItem(productId, 1, 25m)],
+            company.CommissionPercentage);
+        ConfigureReferences(sale, customer, company, seller);
+        var handler = CreateHandler();
+        var command = new UpdateSaleCommand(
+            sale.Id,
+            customer.Id,
+            company.Id,
+            seller.Id,
+            DateTime.UtcNow,
+            TypeSale.SALE,
+            [new SaleItemInput(productId, 1)],
+            IsInstallmentPayment: true,
+            InstallmentCount: 2,
+            FirstDueDate: new DateOnly(2026, 12, 10));
+
+        await handler.HandleAsync(command, CancellationToken.None);
+
+        sale.Installments.Should().HaveCount(2);
+        sale.Installments.Sum(installment => installment.InstallmentValue).Should().Be(25m);
+        await _unitOfWork.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    private UpdateSaleCommandHandler CreateHandler() =>
+        new(
+            _saleRepository,
+            _productRepository,
+            _customerRepository,
+            _companyRepository,
+            _sellerRepository,
+            _unitOfWork);
+
+    private void ConfigureReferences(Sale sale, Customer customer, Company company, Seller seller)
+    {
+        _saleRepository.GetByIdAsync(sale.Id, Arg.Any<CancellationToken>()).Returns(sale);
+        _saleRepository.Update(Arg.Any<Sale>()).Returns(call => call.Arg<Sale>());
+        _customerRepository.GetByIdAsync(customer.Id, Arg.Any<CancellationToken>()).Returns(customer);
+        _companyRepository.GetByIdAsync(company.Id, Arg.Any<CancellationToken>()).Returns(company);
+        _sellerRepository.GetByIdAsync(seller.Id, Arg.Any<CancellationToken>()).Returns(seller);
+    }
+
+    private static Sale CreateSaleWithPlan(
+        out Customer customer,
+        out Company company,
+        out Seller seller,
+        out Guid productId)
+    {
+        customer = new Customer(
+            "Customer",
+            new Memo.Domain.ValueObjects.Address(
+                "01001000", "100", "Main Street", "Downtown", "São Paulo", BrazilianState.SP));
+        company = new Company("Company", 10m);
+        seller = new Seller("Seller", "seller.login", "password");
+        productId = Guid.NewGuid();
+        var sale = new Sale(
+            customer.Id,
+            company.Id,
+            seller.Id,
+            DateTime.UtcNow,
+            TypeSale.SALE,
+            [new SaleItem(productId, 1, 25m)],
+            company.CommissionPercentage);
+        sale.CreateInstallmentPlan(2, new DateOnly(2026, 12, 10));
+        return sale;
     }
 }

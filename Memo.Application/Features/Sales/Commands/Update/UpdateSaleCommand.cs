@@ -11,4 +11,7 @@ public sealed record UpdateSaleCommand(
     Guid SellerId,
     DateTime SaleDate,
     TypeSale TypeSale,
-    IReadOnlyCollection<SaleItemInput> Items) : IRequest<Guid>;
+    IReadOnlyCollection<SaleItemInput> Items,
+    bool? IsInstallmentPayment = null,
+    int? InstallmentCount = null,
+    DateOnly? FirstDueDate = null) : IRequest<Guid>;

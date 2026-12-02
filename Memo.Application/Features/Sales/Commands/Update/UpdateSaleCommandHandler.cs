@@ -1,6 +1,7 @@
 using Memo.Application.Common.CQRS;
 using Memo.Domain.Common;
 using Memo.Domain.Entities;
+using Memo.Domain.Enums;
 using Memo.Domain.Exceptions;
 using Memo.Domain.IRepositories;
 using Memo.Application.Features.Sales.Commands;
@@ -38,6 +39,28 @@ internal sealed class UpdateSaleCommandHandler(
             productRepository,
             ct,
             request.CompanyId == sale.CompanyId ? sale.Items : null);
+
+        bool hasInstallmentPlan = sale.Installments.Count > 0;
+        bool wantsInstallmentPlan = request.IsInstallmentPayment ?? hasInstallmentPlan;
+        Installment? firstInstallment = sale.Installments
+            .OrderBy(installment => installment.InstallmentNumber)
+            .FirstOrDefault();
+        int? installmentCount = request.InstallmentCount ??
+            (wantsInstallmentPlan ? sale.Installments.Count : null);
+        DateOnly? firstDueDate = request.FirstDueDate ??
+            (wantsInstallmentPlan ? firstInstallment?.DueDate : null);
+        decimal updatedAmount = request.TypeSale == TypeSale.FREE_SAMPLE
+            ? 0m
+            : items.Sum(item => item.Quantity * item.UnitPrice);
+        bool planSettingsChanged = hasInstallmentPlan && wantsInstallmentPlan &&
+            (installmentCount != sale.Installments.Count ||
+             firstDueDate != firstInstallment?.DueDate);
+        bool replacePlan = hasInstallmentPlan &&
+            (!wantsInstallmentPlan || planSettingsChanged || updatedAmount != sale.Amount);
+
+        if (replacePlan)
+            sale.RemoveInstallmentPlan();
+
         sale.Update(
             request.CustomerId,
             request.CompanyId,
@@ -46,6 +69,14 @@ internal sealed class UpdateSaleCommandHandler(
             request.TypeSale,
             items,
             company.CommissionPercentage);
+
+        if (wantsInstallmentPlan && (!hasInstallmentPlan || replacePlan))
+        {
+            if (!installmentCount.HasValue || !firstDueDate.HasValue)
+                throw new DomainException("Informe a quantidade de parcelas e o primeiro vencimento.");
+
+            sale.CreateInstallmentPlan(installmentCount.Value, firstDueDate.Value);
+        }
 
         repository.Update(sale);
         await unitOfWork.SaveChangesAsync(ct);

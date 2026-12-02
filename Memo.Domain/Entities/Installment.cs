@@ -47,4 +47,12 @@ public sealed class Installment : AuditableEntity
 
         PaidAt = paidAt.ToUniversalTime();
     }
+
+    public void MarkAsUnpaid()
+    {
+        if (!IsPaid)
+            throw new DomainException("A parcela não está marcada como paga.");
+
+        PaidAt = null;
+    }
 }

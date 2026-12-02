@@ -20,6 +20,26 @@ internal sealed class CreateSaleValidator : AbstractValidator<CreateSaleCommand>
             .IsInEnum().WithMessage("O tipo de venda é inválido.");
         RuleFor(sale => sale.Items)
             .NotEmpty().WithMessage("A venda deve possuir pelo menos um item.");
+        RuleFor(sale => sale.InstallmentCount)
+            .Must(count => !count.HasValue || count.Value is >= 1 and <= 12)
+            .WithMessage("A quantidade de parcelas deve estar entre 1 e 12.")
+            .Must((sale, count) => count.HasValue == sale.FirstDueDate.HasValue)
+            .WithMessage("Informe juntos a quantidade de parcelas e o primeiro vencimento.");
+        RuleFor(sale => sale.FirstDueDate)
+            .Must(dueDate => !dueDate.HasValue || dueDate.Value != default)
+            .WithMessage("A data do primeiro vencimento é obrigatória.");
+        RuleFor(sale => sale.IsInstallmentPayment)
+            .Must((sale, isInstallmentPayment) => isInstallmentPayment switch
+            {
+                true => sale.InstallmentCount.HasValue && sale.FirstDueDate.HasValue,
+                false => !sale.InstallmentCount.HasValue && !sale.FirstDueDate.HasValue,
+                null => true
+            })
+            .WithMessage("Informe a forma de pagamento e os dados do parcelamento corretamente.");
+        RuleFor(sale => sale.TypeSale)
+            .NotEqual(TypeSale.FREE_SAMPLE)
+            .WithMessage("Não é possível parcelar uma amostra grátis.")
+            .When(sale => sale.InstallmentCount.HasValue);
         RuleForEach(sale => sale.Items).ChildRules(item =>
         {
             item.RuleFor(saleItem => saleItem.ProductId)

@@ -56,7 +56,9 @@ public sealed class CreateSaleCommandHandlerTests
             seller.Id,
             DateTime.UtcNow,
             TypeSale.SALE,
-            [new SaleItemInput(product.Id, 2)]);
+            [new SaleItemInput(product.Id, 2)],
+            InstallmentCount: 2,
+            FirstDueDate: new DateOnly(2026, 12, 10));
 
         Guid result = await _handler.HandleAsync(command, CancellationToken.None);
 
@@ -67,6 +69,9 @@ public sealed class CreateSaleCommandHandlerTests
         addedSale.Items.Should().ContainSingle()
             .Which.UnitPrice.Should().Be(product.UnitPrice);
         addedSale.Items.Single().SaleId.Should().Be(result);
+        addedSale.Installments.Should().HaveCount(2);
+        addedSale.Installments.Sum(installment => installment.InstallmentValue)
+            .Should().Be(addedSale.Amount);
         await _unitOfWork.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
     }
 

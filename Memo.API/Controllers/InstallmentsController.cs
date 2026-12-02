@@ -2,6 +2,7 @@ using Memo.Application.Common.CQRS;
 using Memo.Application.Features.Installments.Commands.CreatePlan;
 using Memo.Application.Features.Installments.Commands.DeletePlan;
 using Memo.Application.Features.Installments.Commands.MarkPaid;
+using Memo.Application.Features.Installments.Commands.MarkUnpaid;
 using Memo.Application.Features.Installments.Queries.GetBySaleId;
 using Memo.API.Contracts.Installments;
 using Microsoft.AspNetCore.Mvc;
@@ -52,6 +53,15 @@ public sealed class InstallmentsController(IMediator mediator) : ControllerBase
     public async Task<IActionResult> MarkAsPaid(Guid installmentId, CancellationToken ct = default)
     {
         var result = await mediator.SendAsync(new MarkInstallmentPaidCommand(installmentId), ct);
+        return Ok(result);
+    }
+
+    [HttpPatch("{installmentId:guid}/unpaid")]
+    [EndpointSummary("Desmarcar parcela como paga")]
+    [EndpointDescription("Reverte o registro de pagamento de uma parcela.")]
+    public async Task<IActionResult> MarkAsUnpaid(Guid installmentId, CancellationToken ct = default)
+    {
+        var result = await mediator.SendAsync(new UnmarkInstallmentPaidCommand(installmentId), ct);
         return Ok(result);
     }
 }

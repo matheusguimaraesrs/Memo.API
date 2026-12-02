@@ -130,6 +130,31 @@ public sealed class SaleTests
     }
 
     [Fact]
+    public void MarkAsUnpaid_ClearsPaidStatus()
+    {
+        Sale sale = CreateSale(amount: 10m);
+        Installment installment = sale.CreateInstallmentPlan(1, new DateOnly(2026, 1, 1)).Single();
+        installment.MarkAsPaid(DateTimeOffset.UtcNow);
+
+        installment.MarkAsUnpaid();
+
+        installment.IsPaid.Should().BeFalse();
+        installment.PaidAt.Should().BeNull();
+    }
+
+    [Fact]
+    public void MarkAsUnpaid_RejectsInstallmentThatIsAlreadyUnpaid()
+    {
+        Sale sale = CreateSale(amount: 10m);
+        Installment installment = sale.CreateInstallmentPlan(1, new DateOnly(2026, 1, 1)).Single();
+
+        Action action = installment.MarkAsUnpaid;
+
+        action.Should().Throw<DomainException>()
+            .WithMessage("A parcela não está marcada como paga.");
+    }
+
+    [Fact]
     public void EnsureCanBeDeleted_RejectsSaleWithPaidInstallments()
     {
         Sale sale = CreateSale(amount: 10m);

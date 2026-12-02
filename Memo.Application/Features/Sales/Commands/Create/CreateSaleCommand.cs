@@ -10,4 +10,7 @@ public sealed record CreateSaleCommand(
     Guid SellerId,
     DateTime SaleDate,
     TypeSale TypeSale,
-    IReadOnlyCollection<SaleItemInput> Items) : IRequest<Guid>;
+    IReadOnlyCollection<SaleItemInput> Items,
+    int? InstallmentCount = null,
+    DateOnly? FirstDueDate = null,
+    bool? IsInstallmentPayment = null) : IRequest<Guid>;

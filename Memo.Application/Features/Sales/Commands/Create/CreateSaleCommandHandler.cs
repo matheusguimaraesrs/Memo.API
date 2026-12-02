@@ -42,6 +42,9 @@ internal sealed class CreateSaleCommandHandler(
             items,
             company.CommissionPercentage);
 
+        if (request.InstallmentCount.HasValue && request.FirstDueDate.HasValue)
+            sale.CreateInstallmentPlan(request.InstallmentCount.Value, request.FirstDueDate.Value);
+
         repository.Add(sale);
         await unitOfWork.SaveChangesAsync(ct);
 
