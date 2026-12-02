@@ -17,7 +17,9 @@ public sealed class CreateSaleValidatorTests
             Guid.NewGuid(),
             DateTime.UtcNow,
             TypeSale.SALE,
-            [new SaleItemInput(Guid.NewGuid(), 0)]);
+            [new SaleItemInput(Guid.NewGuid(), 0)],
+            InvoiceNumber: "NF-123",
+            BillingDate: DateOnly.FromDateTime(DateTime.UtcNow));
 
         var result = new CreateSaleValidator().Validate(command);
 
@@ -43,6 +45,27 @@ public sealed class CreateSaleValidatorTests
     }
 
     [Fact]
+    public void Validate_SaleWithoutInvoice_ReturnsValidationErrors()
+    {
+        var command = new CreateSaleCommand(
+            Guid.NewGuid(),
+            Guid.NewGuid(),
+            Guid.NewGuid(),
+            DateTime.UtcNow,
+            TypeSale.SALE,
+            [new SaleItemInput(Guid.NewGuid(), 1)],
+            IsInstallmentPayment: false,
+            CashDueDate: DateOnly.FromDateTime(DateTime.UtcNow).AddDays(1));
+
+        var result = new CreateSaleValidator().Validate(command);
+
+        result.Errors.Should().Contain(error =>
+            error.PropertyName == nameof(CreateSaleCommand.InvoiceNumber));
+        result.Errors.Should().Contain(error =>
+            error.PropertyName == nameof(CreateSaleCommand.BillingDate));
+    }
+
+    [Fact]
     public void Validate_WithoutItems_ReturnsValidationError()
     {
         var command = new CreateSaleCommand(
@@ -51,7 +74,9 @@ public sealed class CreateSaleValidatorTests
             Guid.NewGuid(),
             DateTime.UtcNow,
             TypeSale.SALE,
-            []);
+            [],
+            InvoiceNumber: "NF-123",
+            BillingDate: DateOnly.FromDateTime(DateTime.UtcNow));
 
         var result = new CreateSaleValidator().Validate(command);
 
@@ -71,7 +96,9 @@ public sealed class CreateSaleValidatorTests
             TypeSale.SALE,
             [new SaleItemInput(Guid.NewGuid(), 1)],
             IsInstallmentPayment: true,
-            InstallmentCount: 3);
+            InstallmentCount: 3,
+            InvoiceNumber: "NF-123",
+            BillingDate: DateOnly.FromDateTime(DateTime.UtcNow));
 
         var result = new CreateSaleValidator().Validate(command);
 
@@ -92,7 +119,9 @@ public sealed class CreateSaleValidatorTests
             [new SaleItemInput(Guid.NewGuid(), 1)],
             IsInstallmentPayment: true,
             InstallmentCount: 13,
-            InstallmentIntervalDays: 30);
+            InstallmentIntervalDays: 30,
+            InvoiceNumber: "NF-123",
+            BillingDate: DateOnly.FromDateTime(DateTime.UtcNow));
 
         var result = new CreateSaleValidator().Validate(command);
 
@@ -112,7 +141,9 @@ public sealed class CreateSaleValidatorTests
             TypeSale.SALE,
             [new SaleItemInput(Guid.NewGuid(), 1)],
             IsInstallmentPayment: false,
-            CashDueDate: DateOnly.FromDateTime(DateTime.UtcNow));
+            CashDueDate: DateOnly.FromDateTime(DateTime.UtcNow),
+            InvoiceNumber: "NF-123",
+            BillingDate: DateOnly.FromDateTime(DateTime.UtcNow));
 
         var result = new CreateSaleValidator().Validate(command);
 
@@ -133,7 +164,9 @@ public sealed class CreateSaleValidatorTests
             TypeSale.SALE,
             [new SaleItemInput(Guid.NewGuid(), 1)],
             IsInstallmentPayment: false,
-            CashDueDate: tomorrow);
+            CashDueDate: tomorrow,
+            InvoiceNumber: "NF-123",
+            BillingDate: DateOnly.FromDateTime(DateTime.UtcNow));
 
         var result = new CreateSaleValidator().Validate(command);
 
@@ -152,13 +185,37 @@ public sealed class CreateSaleValidatorTests
             TypeSale.SALE,
             [new SaleItemInput(Guid.NewGuid(), 1)],
             IsInstallmentPayment: false,
-            CashDueDate: DateOnly.FromDateTime(DateTime.UtcNow));
+            CashDueDate: DateOnly.FromDateTime(DateTime.UtcNow),
+            InvoiceNumber: "NF-123",
+            BillingDate: DateOnly.FromDateTime(DateTime.UtcNow));
 
         var result = new UpdateSaleValidator().Validate(command);
 
         result.Errors.Should().Contain(error =>
             error.PropertyName == nameof(UpdateSaleCommand.CashDueDate) &&
             error.ErrorMessage == "A data do pagamento à vista deve ser futura.");
+    }
+
+    [Fact]
+    public void Validate_UpdateSaleWithoutInvoice_ReturnsValidationErrors()
+    {
+        var command = new UpdateSaleCommand(
+            Guid.NewGuid(),
+            Guid.NewGuid(),
+            Guid.NewGuid(),
+            Guid.NewGuid(),
+            DateTime.UtcNow,
+            TypeSale.SALE,
+            [new SaleItemInput(Guid.NewGuid(), 1)],
+            IsInstallmentPayment: false,
+            CashDueDate: DateOnly.FromDateTime(DateTime.UtcNow).AddDays(1));
+
+        var result = new UpdateSaleValidator().Validate(command);
+
+        result.Errors.Should().Contain(error =>
+            error.PropertyName == nameof(UpdateSaleCommand.InvoiceNumber));
+        result.Errors.Should().Contain(error =>
+            error.PropertyName == nameof(UpdateSaleCommand.BillingDate));
     }
 
     [Fact]
@@ -174,7 +231,9 @@ public sealed class CreateSaleValidatorTests
             IsInstallmentPayment: true,
             InstallmentCount: 2,
             FirstInstallmentDueDate: DateOnly.FromDateTime(DateTime.UtcNow),
-            InstallmentIntervalDays: 30);
+            InstallmentIntervalDays: 30,
+            InvoiceNumber: "NF-123",
+            BillingDate: DateOnly.FromDateTime(DateTime.UtcNow));
 
         var result = new CreateSaleValidator().Validate(command);
 

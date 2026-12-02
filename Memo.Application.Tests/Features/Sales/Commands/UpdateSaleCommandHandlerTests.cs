@@ -61,7 +61,9 @@ public sealed class UpdateSaleCommandHandlerTests
             DateTime.UtcNow,
             TypeSale.SALE,
             [new SaleItemInput(productId, 3)],
-            CashDueDate: DateOnly.FromDateTime(DateTime.UtcNow).AddDays(1));
+            CashDueDate: DateOnly.FromDateTime(DateTime.UtcNow).AddDays(1),
+            InvoiceNumber: "NF-123",
+            BillingDate: DateOnly.FromDateTime(DateTime.UtcNow));
 
         Guid result = await handler.HandleAsync(command, CancellationToken.None);
 
@@ -70,13 +72,15 @@ public sealed class UpdateSaleCommandHandlerTests
         updatedSale!.Items.Single().UnitPrice.Should().Be(25m);
         updatedSale.Amount.Should().Be(75m);
         updatedSale.Commission.Should().Be(7.5m);
+        updatedSale.Invoice.Should().NotBeNull();
+        updatedSale.Installments.Should().ContainSingle();
         await _productRepository.DidNotReceive()
             .GetByIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
         await _unitOfWork.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
     }
 
     [Fact]
-    public async Task HandleAsync_CashPayment_RemovesUnpaidInstallmentPlan()
+    public async Task HandleAsync_CashPayment_RegistersInvoiceAndCreatesOneInstallment()
     {
         Sale sale = CreateSaleWithPlan(out Customer customer, out Company company, out Seller seller, out Guid productId);
         ConfigureReferences(sale, customer, company, seller);
@@ -90,11 +94,14 @@ public sealed class UpdateSaleCommandHandlerTests
             TypeSale.SALE,
             [new SaleItemInput(productId, 1)],
             IsInstallmentPayment: false,
-            CashDueDate: DateOnly.FromDateTime(DateTime.UtcNow).AddDays(1));
+            CashDueDate: DateOnly.FromDateTime(DateTime.UtcNow).AddDays(1),
+            InvoiceNumber: "NF-123",
+            BillingDate: DateOnly.FromDateTime(DateTime.UtcNow));
 
         await handler.HandleAsync(command, CancellationToken.None);
 
-        sale.Installments.Should().BeEmpty();
+        sale.Installments.Should().ContainSingle();
+        sale.Invoice.Should().NotBeNull();
         sale.InstallmentCount.Should().Be(1);
         await _unitOfWork.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
     }
@@ -118,7 +125,9 @@ public sealed class UpdateSaleCommandHandlerTests
             IsInstallmentPayment: true,
             InstallmentCount: 3,
             FirstInstallmentDueDate: DateOnly.FromDateTime(DateTime.UtcNow).AddDays(1),
-            InstallmentIntervalDays: 30);
+            InstallmentIntervalDays: 30,
+            InvoiceNumber: "NF-123",
+            BillingDate: new DateOnly(2020, 12, 10));
 
         Func<Task> act = async () => await handler.HandleAsync(command, CancellationToken.None);
 
@@ -129,7 +138,32 @@ public sealed class UpdateSaleCommandHandlerTests
     }
 
     [Fact]
-    public async Task HandleAsync_InstallmentPayment_StoresTermsBeforeInvoice()
+    public async Task HandleAsync_ExistingInvoice_CannotChangeInvoiceDetails()
+    {
+        Sale sale = CreateSaleWithPlan(out Customer customer, out Company company, out Seller seller, out Guid productId);
+        sale.RegisterInvoice("NF-123", new DateOnly(2020, 12, 10));
+        ConfigureReferences(sale, customer, company, seller);
+        var handler = CreateHandler();
+        var command = new UpdateSaleCommand(
+            sale.Id,
+            customer.Id,
+            company.Id,
+            seller.Id,
+            DateTime.UtcNow,
+            TypeSale.SALE,
+            [new SaleItemInput(productId, 1)],
+            InvoiceNumber: "NF-456",
+            BillingDate: new DateOnly(2020, 12, 10));
+
+        Func<Task> act = async () => await handler.HandleAsync(command, CancellationToken.None);
+
+        await act.Should().ThrowAsync<DomainException>()
+            .WithMessage("Os dados de uma nota fiscal já registrada não podem ser alterados.");
+        await _unitOfWork.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task HandleAsync_InstallmentPayment_RegistersInvoiceAndCreatesInstallments()
     {
         var customer = new Customer(
             "Customer",
@@ -159,11 +193,15 @@ public sealed class UpdateSaleCommandHandlerTests
             IsInstallmentPayment: true,
             InstallmentCount: 2,
             FirstInstallmentDueDate: DateOnly.FromDateTime(DateTime.UtcNow).AddDays(1),
-            InstallmentIntervalDays: 14);
+            InstallmentIntervalDays: 14,
+            InvoiceNumber: "NF-456",
+            BillingDate: DateOnly.FromDateTime(DateTime.UtcNow));
 
         await handler.HandleAsync(command, CancellationToken.None);
 
-        sale.Installments.Should().BeEmpty();
+        sale.Invoice.Should().NotBeNull();
+        sale.Invoice!.InvoiceNumber.Should().Be("NF-456");
+        sale.Installments.Should().HaveCount(2);
         sale.InstallmentCount.Should().Be(2);
         sale.FirstInstallmentDueDate.Should().Be(DateOnly.FromDateTime(DateTime.UtcNow).AddDays(1));
         sale.InstallmentIntervalDays.Should().Be(14);

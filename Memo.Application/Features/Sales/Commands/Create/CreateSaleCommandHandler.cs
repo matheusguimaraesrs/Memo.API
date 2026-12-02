@@ -52,6 +52,12 @@ internal sealed class CreateSaleCommandHandler(
             request.FirstInstallmentDueDate,
             request.InstallmentIntervalDays ?? 0,
             cashDueDate);
+        if (request.TypeSale == TypeSale.SALE)
+        {
+            sale.RegisterInvoice(
+                request.InvoiceNumber ?? throw new DomainException("O número da nota fiscal é obrigatório."),
+                request.BillingDate ?? throw new DomainException("A data de faturamento é obrigatória."));
+        }
 
         repository.Add(sale);
         await unitOfWork.SaveChangesAsync(ct);

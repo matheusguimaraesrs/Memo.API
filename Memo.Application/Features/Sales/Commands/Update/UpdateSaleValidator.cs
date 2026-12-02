@@ -20,6 +20,18 @@ internal sealed class UpdateSaleValidator : AbstractValidator<UpdateSaleCommand>
             .WithMessage("A data é obrigatória e não pode ser futura.");
         RuleFor(sale => sale.TypeSale)
             .IsInEnum().WithMessage("O tipo de venda é inválido.");
+        RuleFor(sale => sale.InvoiceNumber)
+            .Must((sale, invoiceNumber) => sale.TypeSale == TypeSale.FREE_SAMPLE
+                ? string.IsNullOrWhiteSpace(invoiceNumber)
+                : !string.IsNullOrWhiteSpace(invoiceNumber) && invoiceNumber.Trim().Length <= 100)
+            .WithMessage("O número da nota fiscal é obrigatório e deve ter no máximo 100 caracteres.");
+        RuleFor(sale => sale.BillingDate)
+            .Must((sale, billingDate) => sale.TypeSale == TypeSale.FREE_SAMPLE
+                ? !billingDate.HasValue
+                : billingDate.HasValue &&
+                    billingDate.Value != default &&
+                    billingDate.Value <= DateOnly.FromDateTime(DateTime.UtcNow))
+            .WithMessage("A data de faturamento é obrigatória e não pode ser futura.");
         RuleFor(sale => sale.Items)
             .NotEmpty().WithMessage("A venda deve possuir pelo menos um item.");
         RuleFor(sale => sale.InstallmentCount)

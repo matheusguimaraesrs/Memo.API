@@ -60,7 +60,9 @@ public sealed class CreateSaleCommandHandlerTests
             IsInstallmentPayment: true,
             InstallmentCount: 2,
             FirstInstallmentDueDate: DateOnly.FromDateTime(DateTime.UtcNow).AddDays(1),
-            InstallmentIntervalDays: 30);
+            InstallmentIntervalDays: 30,
+            InvoiceNumber: "NF-123",
+            BillingDate: DateOnly.FromDateTime(DateTime.UtcNow));
 
         Guid result = await _handler.HandleAsync(command, CancellationToken.None);
 
@@ -71,7 +73,9 @@ public sealed class CreateSaleCommandHandlerTests
         addedSale.Items.Should().ContainSingle()
             .Which.UnitPrice.Should().Be(product.UnitPrice);
         addedSale.Items.Single().SaleId.Should().Be(result);
-        addedSale.Installments.Should().BeEmpty();
+        addedSale.Invoice.Should().NotBeNull();
+        addedSale.Invoice!.InvoiceNumber.Should().Be("NF-123");
+        addedSale.Installments.Should().HaveCount(2);
         addedSale.InstallmentCount.Should().Be(2);
         addedSale.FirstInstallmentDueDate.Should().Be(DateOnly.FromDateTime(DateTime.UtcNow).AddDays(1));
         addedSale.InstallmentIntervalDays.Should().Be(30);

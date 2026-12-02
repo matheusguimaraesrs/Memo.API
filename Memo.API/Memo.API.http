@@ -50,7 +50,7 @@ Accept: application/json
 ### Remove an unpaid installment plan
 DELETE {{Memo.API_HostAddress}}/api/installments/sale/{{saleId}}?cashDueDate=2026-12-03
 
-### Create a sale order with payment terms
+### Create a sale with payment terms and invoice
 POST {{Memo.API_HostAddress}}/api/sales
 Content-Type: application/json
 
@@ -60,6 +60,8 @@ Content-Type: application/json
   "sellerId": "{{sellerId}}",
   "saleDate": "2026-12-02T10:00:00Z",
   "typeSale": "SALE",
+  "invoiceNumber": "NF-2026-001",
+  "billingDate": "2026-12-02",
   "items": [
     {
       "productId": "{{productId}}",

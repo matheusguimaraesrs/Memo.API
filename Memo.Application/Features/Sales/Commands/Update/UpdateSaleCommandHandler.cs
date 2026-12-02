@@ -21,6 +21,12 @@ internal sealed class UpdateSaleCommandHandler(
         Sale? sale = await repository.GetByIdAsync(request.Id, ct);
         if (sale is null)
             throw new EntityNotFoundException<Sale>();
+        if (sale.Invoice is not null &&
+            (sale.Invoice.InvoiceNumber != request.InvoiceNumber?.Trim() ||
+                sale.Invoice.BillingDate != request.BillingDate))
+        {
+            throw new DomainException("Os dados de uma nota fiscal já registrada não podem ser alterados.");
+        }
 
         Customer? customer = await customerRepository.GetByIdAsync(request.CustomerId, ct);
         Company? company = await companyRepository.GetByIdAsync(request.CompanyId, ct);
@@ -69,6 +75,12 @@ internal sealed class UpdateSaleCommandHandler(
             firstInstallmentDueDate,
             installmentIntervalDays,
             cashDueDate);
+        if (request.TypeSale == TypeSale.SALE && sale.Invoice is null)
+        {
+            sale.RegisterInvoice(
+                request.InvoiceNumber ?? throw new DomainException("O número da nota fiscal é obrigatório."),
+                request.BillingDate ?? throw new DomainException("A data de faturamento é obrigatória."));
+        }
 
         repository.Update(sale);
         await unitOfWork.SaveChangesAsync(ct);
