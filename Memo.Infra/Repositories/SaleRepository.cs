@@ -13,6 +13,7 @@ internal sealed class SaleRepository(AppDbContext context, IPaginationService pa
     {
         IQueryable<Sale> query = context.Sales
             .AsNoTracking()
+            .Include(sale => sale.Items)
             .OrderBy(sale => sale.CreatedAt)
             .ThenBy(sale => sale.Id);
 
@@ -22,6 +23,7 @@ internal sealed class SaleRepository(AppDbContext context, IPaginationService pa
     public async Task<Sale?> GetByIdAsync(Guid id, CancellationToken ct)
     {
         return await context.Sales
+            .Include(sale => sale.Items)
             .FirstOrDefaultAsync(sale => sale.Id == id, ct);
     }
 
@@ -33,7 +35,10 @@ internal sealed class SaleRepository(AppDbContext context, IPaginationService pa
 
     public Sale Update(Sale sale)
     {
-        context.Sales.Update(sale);
+        context.Entry(sale).State = EntityState.Modified;
+        foreach (SaleItem item in sale.Items)
+            context.Entry(item).State = EntityState.Added;
+
         return sale;
     }
 
