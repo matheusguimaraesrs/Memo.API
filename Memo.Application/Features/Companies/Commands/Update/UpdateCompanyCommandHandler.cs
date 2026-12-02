@@ -18,7 +18,7 @@ internal sealed class UpdateCompanyCommandHandler(
         if (company is null)
             throw new EntityNotFoundException<Company>();
         
-        company.Update(request.Name, request.CommissionPercentage);
+        company.Update(request.Name, request.CommissionPercentage!.Value);
         repository.Update(company);
         await unitOfWork.SaveChangesAsync(ct);
 

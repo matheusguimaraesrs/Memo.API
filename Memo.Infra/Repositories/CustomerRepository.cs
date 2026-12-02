@@ -13,7 +13,7 @@ internal sealed class CustomerRepository(AppDbContext context, IPaginationServic
     {
         IQueryable<Customer> query = context.Customers
             .AsNoTracking()
-            .OrderBy(customer => customer.CreatedAt)
+            .OrderBy(customer => customer.Name.ToLower())
             .ThenBy(customer => customer.Id);
 
         return await pagination.PaginateAsync(query, page, pageSize, ct);
@@ -34,12 +34,6 @@ internal sealed class CustomerRepository(AppDbContext context, IPaginationServic
     public Customer Update(Customer customer)
     {
         context.Customers.Update(customer);
-        return customer;
-    }
-
-    public Customer Delete(Customer customer)
-    {
-        context.Customers.Remove(customer);
         return customer;
     }
 }

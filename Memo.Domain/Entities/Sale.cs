@@ -64,23 +64,23 @@ public sealed class Sale : AuditableEntity
         decimal commissionPercentage)
     {
         if (customerId == Guid.Empty)
-            throw new DomainException("Customer cannot be empty.");
+            throw new DomainException("O cliente é obrigatório.");
         if (companyId == Guid.Empty)
-            throw new DomainException("Company cannot be empty.");
+            throw new DomainException("A empresa é obrigatória.");
         if (sellerId == Guid.Empty)
-            throw new DomainException("Seller cannot be empty.");
+            throw new DomainException("O vendedor é obrigatório.");
         if (saleDate > DateTime.UtcNow || saleDate == default)
-            throw new DomainException("Date cannot be empty or in the future.");
+            throw new DomainException("A data é obrigatória e não pode ser futura.");
         if (!Enum.IsDefined(typeSale))
-            throw new DomainException("Invalid type sale.");
+            throw new DomainException("O tipo de venda é inválido.");
         if (amount < 0)
-            throw new DomainException("Amount cannot be negative.");
+            throw new DomainException("A quantidade não pode ser negativa.");
         if (amount == 0 && typeSale == TypeSale.SALE)
-            throw new DomainException("Sale amount must be greater than zero.");
+            throw new DomainException("A quantidade da venda deve ser maior que zero.");
         if (amount != 0 && typeSale == TypeSale.FREE_SAMPLE)
-            throw new DomainException("Free samples must have an amount of zero.");
+            throw new DomainException("Amostras grátis devem ter quantidade igual a zero.");
         if (commissionPercentage <= 0 || commissionPercentage > 100)
-            throw new DomainException("Commission percentage must be between 0 and 100.");
+            throw new DomainException("A porcentagem de comissão deve estar entre 0 e 100.");
     }
 
     private static decimal CalculateCommission(TypeSale typeSale, decimal amount, decimal commissionPercentage)

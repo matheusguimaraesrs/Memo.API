@@ -1,5 +1,7 @@
 using FluentAssertions;
 using Memo.Domain.Entities;
+using Memo.Domain.Enums;
+using Memo.Domain.ValueObjects;
 using Microsoft.EntityFrameworkCore;
 
 namespace Memo.Infra.Tests.DbContext;
@@ -101,5 +103,41 @@ public sealed class AppDbContextTests
 
         result.Should().NotBeNull();
         result!.IsDeleted.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task Should_Keep_Sale_History_When_Company_And_Seller_Are_Soft_Deleted()
+    {
+        await using var context = DbContextFactory.Create();
+
+        var company = new Company("Test company", 10m);
+        var seller = new Seller("Test seller", "test.login", "test-password");
+        var customer = new Customer(
+            "Test customer",
+            new Address("01001000", "100", "Main Street", "Downtown", "São Paulo", BrazilianState.SP));
+        var sale = new Sale(
+            customer.Id,
+            company.Id,
+            seller.Id,
+            DateTime.UtcNow,
+            TypeSale.SALE,
+            100m,
+            10m);
+
+        await context.AddRangeAsync(company, seller, customer, sale);
+        await context.SaveChangesAsync(CancellationToken.None);
+
+        context.Companies.Remove(company);
+        context.Sellers.Remove(seller);
+        await context.SaveChangesAsync(CancellationToken.None);
+
+        var persistedSale = await context.Sales.SingleAsync(item => item.Id == sale.Id);
+        persistedSale.CompanyId.Should().Be(company.Id);
+        persistedSale.SellerId.Should().Be(seller.Id);
+        (await context.Companies.IgnoreQueryFilters().SingleAsync(item => item.Id == company.Id))
+            .IsDeleted.Should().BeTrue();
+        (await context.Sellers.IgnoreQueryFilters().SingleAsync(item => item.Id == seller.Id))
+            .IsDeleted.Should().BeTrue();
+        (await context.Customers.SingleAsync(item => item.Id == customer.Id)).Should().NotBeNull();
     }
 }

@@ -6,7 +6,6 @@ using Memo.API.Controllers;
 using Memo.Application.Common.CQRS;
 using Memo.Application.Features.Customers;
 using Memo.Application.Features.Customers.Commands.Create;
-using Memo.Application.Features.Customers.Commands.Delete;
 using Memo.Application.Features.Customers.Commands.Update;
 using Memo.Application.Features.Customers.Queries.GetAll;
 using Memo.Application.Features.Customers.Queries.GetById;
@@ -122,18 +121,4 @@ public sealed class CustomerControllerTests
             Arg.Any<CancellationToken>());
     }
 
-    [Fact]
-    public async Task Delete_Should_Forward_Id_And_Cancellation_Token()
-    {
-        var id = Guid.NewGuid();
-        using var cancellationSource = new CancellationTokenSource();
-        var cancellationToken = cancellationSource.Token;
-
-        var result = await _controller.Delete(id, cancellationToken);
-
-        result.Should().BeOfType<NoContentResult>();
-        await _mediator.Received(1).SendAsync(
-            new DeleteCustomerCommand(id),
-            cancellationToken);
-    }
 }

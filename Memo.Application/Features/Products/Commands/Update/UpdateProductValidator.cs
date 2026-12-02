@@ -7,16 +7,17 @@ internal sealed class UpdateProductValidator : AbstractValidator<UpdateProductCo
     public UpdateProductValidator()
     {
         RuleFor(product => product.Id)
-            .NotEmpty().WithMessage("Id is required.");
+            .NotEmpty().WithMessage("O identificador é obrigatório.");
         RuleFor(product => product.Name)
-            .NotEmpty().WithMessage("Name is required.")
-            .MaximumLength(100).WithMessage("Name must be not exceed 100 characters.");
+            .NotEmpty().WithMessage("Nome é obrigatório.")
+            .MaximumLength(100).WithMessage("Nome deve ter no máximo 100 caracteres.");
         RuleFor(product => product.Description)
-            .MaximumLength(255).WithMessage("Description must not exceed 255 characters.");
+            .MaximumLength(255).WithMessage("A descrição deve ter no máximo 255 caracteres.");
         RuleFor(product => product.UnitPrice)
-            .NotEmpty().WithMessage("Price is required.")
-            .GreaterThan(0).WithMessage("Price must be greater than zero.");
+            .NotEmpty().WithMessage("O preço é obrigatório.")
+            .GreaterThan(0).WithMessage("O preço deve ser maior que zero.");
         RuleFor(product => product.CompanyId)
-            .NotEmpty().WithMessage("Company is required.");
+            .Must(companyId => companyId.HasValue && companyId.Value != Guid.Empty)
+            .WithMessage("A empresa é obrigatória.");
     }
 }

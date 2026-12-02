@@ -7,13 +7,18 @@ internal sealed class UpdateCompanyValidator : AbstractValidator<UpdateCompanyCo
     public UpdateCompanyValidator()
     {
         RuleFor(company => company.Id)
-            .NotEmpty().WithMessage("Id is required.");
+            .NotEmpty().WithMessage("O identificador é obrigatório.");
         
         RuleFor(company => company.Name)
-            .NotEmpty().WithMessage("Name is required.")
-            .MaximumLength(100).WithMessage("Name must be not exceed 100 characters.");
+            .NotEmpty().WithMessage("Nome é obrigatório.")
+            .MaximumLength(100).WithMessage("Nome deve ter no máximo 100 caracteres.");
         
         RuleFor(company => company.CommissionPercentage)
-            .InclusiveBetween(0m, 100m).WithMessage("Commission must be between 0% and 100%.");
+            .NotNull().WithMessage("Comissão é obrigatória.");
+
+        RuleFor(company => company.CommissionPercentage)
+            .Must(commission => commission is >= 0m and <= 100m)
+            .When(company => company.CommissionPercentage.HasValue)
+            .WithMessage("A comissão deve estar entre 0% e 100%.");
     }
 }

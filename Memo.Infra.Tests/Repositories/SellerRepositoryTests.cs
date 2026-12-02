@@ -67,9 +67,9 @@ public sealed class SellerRepositoryTests
     {
         await using var context = DbContextFactory.Create();
         var repository = CreateRepository(context);
-        repository.Add(CreateSeller("first"));
-        repository.Add(CreateSeller("second"));
-        repository.Add(CreateSeller("third"));
+        repository.Add(CreateSeller("Zebra"));
+        repository.Add(CreateSeller("alpha"));
+        repository.Add(CreateSeller("Beta"));
         await context.SaveChangesAsync(CancellationToken.None);
 
         var result = await repository.GetPagedAsync(1, 20,CancellationToken.None);
@@ -79,6 +79,7 @@ public sealed class SellerRepositoryTests
         result.PageSize.Should().Be(20);
         result.TotalItems.Should().Be(3);
         result.TotalPages.Should().Be(1);
+        result.Items.Select(seller => seller.Name).Should().Equal("alpha", "Beta", "Zebra");
     }
 
     [Fact]
@@ -119,5 +120,23 @@ public sealed class SellerRepositoryTests
             .IgnoreQueryFilters()
             .SingleAsync(c => c.Id == seller.Id);
         deletedSeller.IsDeleted.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task Should_Return_Soft_Deleted_Seller_For_History()
+    {
+        await using var context = DbContextFactory.Create();
+        var repository = CreateRepository(context);
+        var seller = CreateSeller();
+        repository.Add(seller);
+        await context.SaveChangesAsync(CancellationToken.None);
+
+        repository.Delete(seller);
+        await context.SaveChangesAsync(CancellationToken.None);
+
+        var result = await repository.GetByIdIncludingDeletedAsync(seller.Id, CancellationToken.None);
+
+        result.Should().NotBeNull();
+        result!.IsDeleted.Should().BeTrue();
     }
 }

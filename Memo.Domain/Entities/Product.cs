@@ -33,12 +33,12 @@ public sealed class Product : AuditableEntity
     private static void Validate(string name, string? description, decimal unitPrice, Guid companyId)
     {
         if (companyId == Guid.Empty)
-            throw new DomainException("Company cannot be empty.");
+            throw new DomainException("A empresa é obrigatória.");
         if (string.IsNullOrWhiteSpace(name))
-            throw new DomainException("Product name cannot be null or empty.");
+            throw new DomainException("O nome do produto não pode ser nulo ou vazio.");
         if (description is not null && description.Length > 255)
-            throw new DomainException("Description cannot exceed 255 characters.");
+            throw new DomainException("A descrição não pode exceder 255 caracteres.");
         if (unitPrice <= 0)
-            throw new DomainException("Price cannot be zero or negative.");
+            throw new DomainException("O preço deve ser maior que zero.");
     }
 }

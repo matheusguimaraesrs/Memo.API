@@ -7,4 +7,4 @@ public sealed record UpdateProductCommand(
     string Name, 
     string? Description, 
     decimal UnitPrice, 
-    Guid CompanyId) : IRequest<Guid>;
+    Guid? CompanyId) : IRequest<Guid>;

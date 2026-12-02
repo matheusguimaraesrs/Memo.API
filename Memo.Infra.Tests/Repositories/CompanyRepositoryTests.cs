@@ -67,9 +67,9 @@ public sealed class CompanyRepositoryTests
     {
         await using var context = DbContextFactory.Create();
         var repository = CreateRepository(context);
-        repository.Add(CreateCompany("first"));
-        repository.Add(CreateCompany("second"));
-        repository.Add(CreateCompany("third"));
+        repository.Add(CreateCompany("Zebra"));
+        repository.Add(CreateCompany("alpha"));
+        repository.Add(CreateCompany("Beta"));
         await context.SaveChangesAsync(CancellationToken.None);
 
         var result = await repository.GetPagedAsync(1, 20, CancellationToken.None);
@@ -79,6 +79,7 @@ public sealed class CompanyRepositoryTests
         result.PageSize.Should().Be(20);
         result.TotalItems.Should().Be(3);
         result.TotalPages.Should().Be(1);
+        result.Items.Select(company => company.Name).Should().Equal("alpha", "Beta", "Zebra");
     }
 
     [Fact]
@@ -118,5 +119,23 @@ public sealed class CompanyRepositoryTests
              .IgnoreQueryFilters()
              .SingleAsync(c => c.Id == company.Id);
          deletedCompany.IsDeleted.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task Should_Return_Soft_Deleted_Company_For_History()
+    {
+        await using var context = DbContextFactory.Create();
+        var repository = CreateRepository(context);
+        var company = CreateCompany();
+        repository.Add(company);
+        await context.SaveChangesAsync(CancellationToken.None);
+
+        repository.Delete(company);
+        await context.SaveChangesAsync(CancellationToken.None);
+
+        var result = await repository.GetByIdIncludingDeletedAsync(company.Id, CancellationToken.None);
+
+        result.Should().NotBeNull();
+        result!.IsDeleted.Should().BeTrue();
     }
 }

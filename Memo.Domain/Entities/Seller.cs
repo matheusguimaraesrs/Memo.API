@@ -32,10 +32,10 @@ public sealed class Seller : AuditableEntity
     private static void Validations(string name, string login, string password)
     {
         if (string.IsNullOrWhiteSpace(name))
-            throw new DomainException("Seller name cannot be null or empty.");
+            throw new DomainException("O nome do vendedor não pode ser nulo ou vazio.");
         if (string.IsNullOrWhiteSpace(login))
-            throw new DomainException("Login cannot be null or empty.");
+            throw new DomainException("O login não pode ser nulo ou vazio.");
         if (string.IsNullOrWhiteSpace(password))
-            throw new DomainException("Password cannot be null or empty.");
+            throw new DomainException("A senha não pode ser nula ou vazia.");
     }
 }

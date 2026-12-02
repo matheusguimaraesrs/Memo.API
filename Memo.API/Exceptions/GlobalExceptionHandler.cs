@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
+using System.Text.Json;
 
 namespace Memo.API.Exceptions;
 
@@ -17,9 +18,10 @@ internal sealed class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> log
         var problemDetails = exception switch
         {
             ValidationException ex => CreateValidationProblem(ex),
-            DomainException ex => Create(422, "Business Rule Violation", ex.Message),
-            _ when IsUniqueViolation(exception) => Create(409, "Conflict", "This record already exists."),
-            _ when IsEntityNotFound(exception) => Create(404, "Not Found", exception.Message),
+            JsonException ex => CreateJsonValidationProblem(ex),
+            DomainException ex => Create(422, "Violação de regra de negócio", ex.Message),
+            _ when IsUniqueViolation(exception) => Create(409, "Conflito", "Este registro já existe."),
+            _ when IsEntityNotFound(exception) => Create(404, "Não encontrado", exception.Message),
             _ => null
         };
 
@@ -28,8 +30,8 @@ internal sealed class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> log
             logger.LogError(exception, "Unhandled exception");
             problemDetails = Create(
                 StatusCodes.Status500InternalServerError,
-                "Internal Server Error",
-                "An unexpected error occurred. Please try again later.");
+                "Erro interno do servidor",
+                "Ocorreu um erro inesperado. Tente novamente mais tarde.");
         }
         else
         {
@@ -63,9 +65,25 @@ internal sealed class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> log
             );
         var problemDetails = Create(
             StatusCodes.Status400BadRequest,
-            "Request Failed",
-            "One or more validation errors occurred.");
+            "Falha na solicitação",
+            "Uma ou mais validações falharam.");
         problemDetails.Extensions["errors"] = errors;
+        return problemDetails;
+    }
+
+    private static ProblemDetails CreateJsonValidationProblem(JsonException exception)
+    {
+        string? fieldName = exception.Path?
+            .Split(new[] { '.', '[', ']' }, StringSplitOptions.RemoveEmptyEntries)
+            .LastOrDefault(segment => segment != "$");
+        var problemDetails = Create(
+            StatusCodes.Status400BadRequest,
+            "Falha na solicitação",
+            "O corpo da solicitação contém um valor inválido.");
+        problemDetails.Extensions["errors"] = new Dictionary<string, string[]>
+        {
+            [fieldName ?? "Request"] = ["O valor informado é inválido."]
+        };
         return problemDetails;
     }
 }

@@ -22,12 +22,12 @@ internal sealed class SaleConfiguration : IEntityTypeConfiguration<Sale>
         builder.HasOne<Company>()
             .WithMany()
             .HasForeignKey(sale => sale.CompanyId)
-            .OnDelete(DeleteBehavior. Restrict)
+            .OnDelete(DeleteBehavior.ClientNoAction)
             .IsRequired();
         builder.HasOne<Seller>()
             .WithMany()
             .HasForeignKey(sale => sale.SellerId)
-            .OnDelete(DeleteBehavior. Restrict)
+            .OnDelete(DeleteBehavior.ClientNoAction)
             .IsRequired();
     }
 }

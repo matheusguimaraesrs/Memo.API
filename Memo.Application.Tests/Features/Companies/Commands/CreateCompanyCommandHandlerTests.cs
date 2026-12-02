@@ -62,4 +62,24 @@ public sealed class CreateCompanyCommandHandlerTests
         _repository.DidNotReceive().Add(Arg.Any<Company>());
         await _unitOfWork.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
     }
+
+    [Fact]
+    public void Validator_NullCommission_ReturnsValidationError()
+    {
+        var result = new CreateCompanyValidator()
+            .Validate(new CreateCompanyCommand("Valid Name", null));
+
+        result.Errors.Should().ContainSingle(error =>
+            error.PropertyName == nameof(CreateCompanyCommand.CommissionPercentage) &&
+            error.ErrorMessage == "Comissão é obrigatória.");
+    }
+
+    [Fact]
+    public void Validator_ZeroCommission_IsValid()
+    {
+        var result = new CreateCompanyValidator()
+            .Validate(new CreateCompanyCommand("Valid Name", 0));
+
+        result.IsValid.Should().BeTrue();
+    }
 }

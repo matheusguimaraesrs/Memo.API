@@ -13,7 +13,7 @@ internal sealed class CompanyRepository(AppDbContext context, IPaginationService
     {
         IQueryable<Company> query = context.Companies
             .AsNoTracking()
-            .OrderBy(company => company.CreatedAt)
+            .OrderBy(company => company.Name.ToLower())
             .ThenBy(company => company.Id);
 
         return await pagination.PaginateAsync(query, page, pageSize, ct);
@@ -22,6 +22,13 @@ internal sealed class CompanyRepository(AppDbContext context, IPaginationService
     public async Task<Company?> GetByIdAsync(Guid id, CancellationToken ct)
     {
         return await context.Companies
+            .FirstOrDefaultAsync(company => company.Id == id, ct);
+    }
+
+    public async Task<Company?> GetByIdIncludingDeletedAsync(Guid id, CancellationToken ct)
+    {
+        return await context.Companies
+            .IgnoreQueryFilters()
             .FirstOrDefaultAsync(company => company.Id == id, ct);
     }
 
