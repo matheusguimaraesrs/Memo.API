@@ -36,7 +36,8 @@ internal sealed class UpdateSaleCommandHandler(
             request.Items,
             request.CompanyId,
             productRepository,
-            ct);
+            ct,
+            request.CompanyId == sale.CompanyId ? sale.Items : null);
         sale.Update(
             request.CustomerId,
             request.CompanyId,

@@ -23,11 +23,6 @@ internal sealed class GetSaleByIdQueryHandler(ISaleRepository repository)
             sale.SaleDate,
             sale.TypeSale,
             sale.Amount,
-            sale.Commission,
-            sale.Items.Select(item => new SaleItemResponse(
-                item.Id,
-                item.ProductId,
-                item.Quantity,
-                item.UnitPrice)).ToList());
+            sale.Commission);
     }
 }

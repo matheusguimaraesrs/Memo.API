@@ -13,7 +13,6 @@ internal sealed class SaleRepository(AppDbContext context, IPaginationService pa
     {
         IQueryable<Sale> query = context.Sales
             .AsNoTracking()
-            .Include(sale => sale.Items)
             .OrderBy(sale => sale.CreatedAt)
             .ThenBy(sale => sale.Id);
 

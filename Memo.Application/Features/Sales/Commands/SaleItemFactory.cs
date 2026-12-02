@@ -10,11 +10,21 @@ internal static class SaleItemFactory
         IReadOnlyCollection<SaleItemInput> inputs,
         Guid companyId,
         IProductRepository productRepository,
-        CancellationToken ct)
+        CancellationToken ct,
+        IReadOnlyCollection<SaleItem>? existingItems = null)
     {
+        var existingPrices = existingItems?
+            .GroupBy(item => item.ProductId)
+            .ToDictionary(group => group.Key, group => group.First().UnitPrice);
         var items = new List<SaleItem>(inputs.Count);
         foreach (SaleItemInput input in inputs)
         {
+            if (existingPrices is not null && existingPrices.TryGetValue(input.ProductId, out decimal existingPrice))
+            {
+                items.Add(new SaleItem(input.ProductId, input.Quantity, existingPrice));
+                continue;
+            }
+
             Product? product = await productRepository.GetByIdAsync(input.ProductId, ct);
             if (product is null)
                 throw new EntityNotFoundException<Product>();

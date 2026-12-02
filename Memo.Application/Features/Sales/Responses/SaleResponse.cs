@@ -10,11 +10,4 @@ public sealed record SaleResponse(
     DateTime SaleDate,
     TypeSale TypeSale,
     decimal Amount,
-    decimal Commission,
-    IReadOnlyList<SaleItemResponse> Items);
-
-public sealed record SaleItemResponse(
-    Guid Id,
-    Guid ProductId,
-    int Quantity,
-    decimal UnitPrice);
+    decimal Commission);
