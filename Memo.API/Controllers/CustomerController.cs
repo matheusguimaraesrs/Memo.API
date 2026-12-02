@@ -1,6 +1,5 @@
 using Memo.Application.Common.CQRS;
 using Memo.Application.Features.Customers.Commands.Create;
-using Memo.Application.Features.Customers.Commands.Delete;
 using Memo.Application.Features.Customers.Commands.Update;
 using Memo.Application.Features.Customers.Queries.GetAll;
 using Memo.Application.Features.Customers.Queries.GetById;
@@ -56,12 +55,4 @@ public sealed class CustomerController(IMediator mediator) : ControllerBase
         return NoContent();
     }
 
-    [HttpDelete("{id:guid}")]
-    [EndpointSummary("Deletar cliente")]
-    [EndpointDescription("Exclui logicamente (soft-delete) um cliente específico.")]
-    public async Task<IActionResult> Delete(Guid id, CancellationToken ct = default)
-    {
-        await mediator.SendAsync(new DeleteCustomerCommand(id), ct);
-        return NoContent();
-    }
 }

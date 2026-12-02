@@ -119,4 +119,22 @@ public sealed class CompanyRepositoryTests
              .SingleAsync(c => c.Id == company.Id);
          deletedCompany.IsDeleted.Should().BeTrue();
     }
+
+    [Fact]
+    public async Task Should_Return_Soft_Deleted_Company_For_History()
+    {
+        await using var context = DbContextFactory.Create();
+        var repository = CreateRepository(context);
+        var company = CreateCompany();
+        repository.Add(company);
+        await context.SaveChangesAsync(CancellationToken.None);
+
+        repository.Delete(company);
+        await context.SaveChangesAsync(CancellationToken.None);
+
+        var result = await repository.GetByIdIncludingDeletedAsync(company.Id, CancellationToken.None);
+
+        result.Should().NotBeNull();
+        result!.IsDeleted.Should().BeTrue();
+    }
 }

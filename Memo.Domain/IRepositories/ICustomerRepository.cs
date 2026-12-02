@@ -9,5 +9,4 @@ public interface ICustomerRepository
     Task<Customer?> GetByIdAsync(Guid id, CancellationToken ct);
     Customer Add(Customer customer);
     Customer Update(Customer customer);
-    Customer Delete(Customer customer);
 }

@@ -105,22 +105,4 @@ public sealed class CustomerRepositoryTests
         updatedCustomer.Address.City.Should().Be("Curitiba");
     }
 
-    [Fact]
-    public async Task Should_Soft_Delete_Customer()
-    {
-        await using var context = DbContextFactory.Create();
-        var repository = CreateRepository(context);
-        var customer = CreateCustomer();
-        repository.Add(customer);
-        await context.SaveChangesAsync(CancellationToken.None);
-
-        repository.Delete(customer);
-        await context.SaveChangesAsync(CancellationToken.None);
-
-        (await repository.GetByIdAsync(customer.Id, CancellationToken.None)).Should().BeNull();
-        var deletedCustomer = await context.Customers
-            .IgnoreQueryFilters()
-            .SingleAsync(value => value.Id == customer.Id);
-        deletedCustomer.IsDeleted.Should().BeTrue();
-    }
 }

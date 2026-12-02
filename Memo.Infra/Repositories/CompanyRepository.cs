@@ -25,6 +25,13 @@ internal sealed class CompanyRepository(AppDbContext context, IPaginationService
             .FirstOrDefaultAsync(company => company.Id == id, ct);
     }
 
+    public async Task<Company?> GetByIdIncludingDeletedAsync(Guid id, CancellationToken ct)
+    {
+        return await context.Companies
+            .IgnoreQueryFilters()
+            .FirstOrDefaultAsync(company => company.Id == id, ct);
+    }
+
     public Company Add(Company company)
     {
         context.Companies.Add(company);

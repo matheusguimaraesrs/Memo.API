@@ -24,6 +24,13 @@ internal sealed class SellerRepository(AppDbContext context, IPaginationService 
         return await context.Sellers
             .FirstOrDefaultAsync(seller => seller.Id == id, ct);
     }
+
+    public async Task<Seller?> GetByIdIncludingDeletedAsync(Guid id, CancellationToken ct)
+    {
+        return await context.Sellers
+            .IgnoreQueryFilters()
+            .FirstOrDefaultAsync(seller => seller.Id == id, ct);
+    }
  
     public Seller Add(Seller seller)
     {

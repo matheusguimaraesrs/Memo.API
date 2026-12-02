@@ -36,10 +36,4 @@ internal sealed class CustomerRepository(AppDbContext context, IPaginationServic
         context.Customers.Update(customer);
         return customer;
     }
-
-    public Customer Delete(Customer customer)
-    {
-        context.Customers.Remove(customer);
-        return customer;
-    }
 }
