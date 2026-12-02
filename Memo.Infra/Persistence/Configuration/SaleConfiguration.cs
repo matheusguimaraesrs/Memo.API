@@ -29,5 +29,12 @@ internal sealed class SaleConfiguration : IEntityTypeConfiguration<Sale>
             .HasForeignKey(sale => sale.SellerId)
             .OnDelete(DeleteBehavior.ClientNoAction)
             .IsRequired();
+        builder.HasMany(sale => sale.Items)
+            .WithOne()
+            .HasForeignKey(item => item.SaleId)
+            .OnDelete(DeleteBehavior.Cascade)
+            .IsRequired();
+        builder.Navigation(sale => sale.Items)
+            .UsePropertyAccessMode(PropertyAccessMode.Field);
     }
 }

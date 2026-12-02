@@ -1,0 +1,28 @@
+using Memo.Application.Common.CQRS;
+using Memo.Application.Features.Sales.Responses;
+using Memo.Domain.Entities;
+using Memo.Domain.Exceptions;
+using Memo.Domain.IRepositories;
+
+namespace Memo.Application.Features.Sales.Queries.GetById;
+
+internal sealed class GetSaleByIdQueryHandler(ISaleRepository repository)
+    : IRequestHandler<GetSaleByIdQuery, SaleResponse>
+{
+    public async Task<SaleResponse> HandleAsync(GetSaleByIdQuery request, CancellationToken ct)
+    {
+        Sale? sale = await repository.GetByIdAsync(request.Id, ct);
+        if (sale is null)
+            throw new EntityNotFoundException<Sale>();
+
+        return new SaleResponse(
+            sale.Id,
+            sale.CustomerId,
+            sale.CompanyId,
+            sale.SellerId,
+            sale.SaleDate,
+            sale.TypeSale,
+            sale.Amount,
+            sale.Commission);
+    }
+}

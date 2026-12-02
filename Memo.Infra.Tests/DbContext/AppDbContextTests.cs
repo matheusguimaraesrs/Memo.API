@@ -112,6 +112,7 @@ public sealed class AppDbContextTests
 
         var company = new Company("Test company", 10m);
         var seller = new Seller("Test seller", "test.login", "test-password");
+        var product = new Product("Test product", null, 25m, company.Id);
         var customer = new Customer(
             "Test customer",
             new Address("01001000", "100", "Main Street", "Downtown", "São Paulo", BrazilianState.SP));
@@ -121,10 +122,10 @@ public sealed class AppDbContextTests
             seller.Id,
             DateTime.UtcNow,
             TypeSale.SALE,
-            100m,
+            [new SaleItem(product.Id, 4, product.UnitPrice)],
             10m);
 
-        await context.AddRangeAsync(company, seller, customer, sale);
+        await context.AddRangeAsync(company, seller, customer, product, sale);
         await context.SaveChangesAsync(CancellationToken.None);
 
         context.Companies.Remove(company);
@@ -139,5 +140,90 @@ public sealed class AppDbContextTests
         (await context.Sellers.IgnoreQueryFilters().SingleAsync(item => item.Id == seller.Id))
             .IsDeleted.Should().BeTrue();
         (await context.Customers.SingleAsync(item => item.Id == customer.Id)).Should().NotBeNull();
+        sale.Amount.Should().Be(100m);
+        sale.Items.Single().SaleId.Should().Be(sale.Id);
+    }
+
+    [Fact]
+    public async Task Should_Soft_Delete_SaleItems_With_Sale()
+    {
+        await using var context = DbContextFactory.Create();
+
+        var company = new Company("Test company", 10m);
+        var seller = new Seller("Test seller", "test.login", "test-password");
+        var customer = new Customer(
+            "Test customer",
+            new Address("01001000", "100", "Main Street", "Downtown", "São Paulo", BrazilianState.SP));
+        var product = new Product("Test product", null, 25m, company.Id);
+        var sale = new Sale(
+            customer.Id,
+            company.Id,
+            seller.Id,
+            DateTime.UtcNow,
+            TypeSale.SALE,
+            [new SaleItem(product.Id, 1, product.UnitPrice)],
+            company.CommissionPercentage);
+        SaleItem saleItem = sale.Items.Single();
+
+        await context.AddRangeAsync(company, seller, customer, product, sale);
+        await context.SaveChangesAsync(CancellationToken.None);
+
+        context.Sales.Remove(sale);
+        await context.SaveChangesAsync(CancellationToken.None);
+
+        var persistedItem = await context.SaleItems
+            .IgnoreQueryFilters()
+            .SingleAsync(item => item.Id == saleItem.Id);
+        persistedItem.IsDeleted.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task Should_Replace_SaleItems_When_Sale_Is_Updated()
+    {
+        await using var context = DbContextFactory.Create();
+
+        var company = new Company("Test company", 10m);
+        var seller = new Seller("Test seller", "test.login", "test-password");
+        var customer = new Customer(
+            "Test customer",
+            new Address("01001000", "100", "Main Street", "Downtown", "São Paulo", BrazilianState.SP));
+        var product = new Product("Test product", null, 25m, company.Id);
+        var sale = new Sale(
+            customer.Id,
+            company.Id,
+            seller.Id,
+            DateTime.UtcNow,
+            TypeSale.SALE,
+            [new SaleItem(product.Id, 2, product.UnitPrice)],
+            company.CommissionPercentage);
+
+        await context.AddRangeAsync(company, seller, customer, product, sale);
+        await context.SaveChangesAsync(CancellationToken.None);
+
+        var trackedSale = await context.Sales
+            .Include(item => item.Items)
+            .SingleAsync(item => item.Id == sale.Id);
+        Guid previousItemId = trackedSale.Items.Single().Id;
+        trackedSale.Update(
+            customer.Id,
+            company.Id,
+            seller.Id,
+            DateTime.UtcNow,
+            TypeSale.SALE,
+            [new SaleItem(product.Id, 4, product.UnitPrice)],
+            company.CommissionPercentage);
+        context.Entry(trackedSale).State = EntityState.Modified;
+        foreach (SaleItem item in trackedSale.Items)
+            context.Entry(item).State = EntityState.Added;
+        await context.SaveChangesAsync(CancellationToken.None);
+
+        var persistedItems = await context.SaleItems
+            .IgnoreQueryFilters()
+            .Where(item => item.SaleId == sale.Id)
+            .ToListAsync();
+        persistedItems.Should().HaveCount(2);
+        persistedItems.Single(item => item.Id == previousItemId).IsDeleted.Should().BeTrue();
+        persistedItems.Single(item => !item.IsDeleted).Quantity.Should().Be(4);
+        trackedSale.Amount.Should().Be(100m);
     }
 }
