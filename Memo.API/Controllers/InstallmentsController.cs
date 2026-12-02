@@ -23,8 +23,8 @@ public sealed class InstallmentsController(IMediator mediator) : ControllerBase
     }
 
     [HttpPost("sale/{saleId:guid}")]
-    [EndpointSummary("Criar plano de parcelas")]
-    [EndpointDescription("Gera parcelas mensais para uma venda.")]
+    [EndpointSummary("Configurar condições de pagamento")]
+    [EndpointDescription("Atualiza os prazos do pedido; os recebíveis são gerados no faturamento.")]
     public async Task<IActionResult> CreatePlan(
         Guid saleId,
         [FromBody] CreateInstallmentPlanRequest request,
@@ -33,9 +33,10 @@ public sealed class InstallmentsController(IMediator mediator) : ControllerBase
         var command = new CreateInstallmentPlanCommand(
             saleId,
             request.InstallmentCount,
-            request.FirstDueDate);
+            request.FirstInstallmentDaysAfterBilling,
+            request.InstallmentIntervalDays);
         var result = await mediator.SendAsync(command, ct);
-        return CreatedAtAction(nameof(GetBySaleId), new { saleId }, result);
+        return Ok(result);
     }
 
     [HttpDelete("sale/{saleId:guid}")]

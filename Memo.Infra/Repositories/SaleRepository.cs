@@ -13,6 +13,7 @@ internal sealed class SaleRepository(AppDbContext context, IPaginationService pa
     {
         IQueryable<Sale> query = context.Sales
             .AsNoTracking()
+            .Include(sale => sale.Invoice)
             .OrderBy(sale => sale.CreatedAt)
             .ThenBy(sale => sale.Id);
 
@@ -24,6 +25,7 @@ internal sealed class SaleRepository(AppDbContext context, IPaginationService pa
         return await context.Sales
             .Include(sale => sale.Items)
             .Include(sale => sale.Installments)
+            .Include(sale => sale.Invoice)
             .FirstOrDefaultAsync(sale => sale.Id == id, ct);
     }
 
@@ -39,12 +41,15 @@ internal sealed class SaleRepository(AppDbContext context, IPaginationService pa
         {
             SaleItem[] detachedItems = sale.Items.ToArray();
             Installment[] detachedInstallments = sale.Installments.ToArray();
+            Invoice? detachedInvoice = sale.Invoice;
 
             context.Entry(sale).State = EntityState.Modified;
             foreach (SaleItem item in detachedItems)
                 context.Entry(item).State = EntityState.Added;
             foreach (Installment installment in detachedInstallments)
                 context.Entry(installment).State = EntityState.Added;
+            if (detachedInvoice is not null)
+                context.Entry(detachedInvoice).State = EntityState.Added;
         }
         else
         {

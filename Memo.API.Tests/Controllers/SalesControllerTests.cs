@@ -56,7 +56,11 @@ public sealed class SalesControllerTests
             DateTime.UtcNow,
             TypeSale.SALE,
             100m,
-            10m);
+            10m,
+            1,
+            0,
+            0,
+            null);
         _mediator.SendAsync(Arg.Any<GetSaleByIdQuery>(), Arg.Any<CancellationToken>())
             .Returns(response);
 

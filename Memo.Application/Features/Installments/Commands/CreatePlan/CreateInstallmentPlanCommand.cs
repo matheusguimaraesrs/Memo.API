@@ -7,4 +7,5 @@ namespace Memo.Application.Features.Installments.Commands.CreatePlan;
 public sealed record CreateInstallmentPlanCommand(
     Guid SaleId,
     int InstallmentCount,
-    DateOnly FirstDueDate) : IRequest<IReadOnlyList<InstallmentResponse>>;
+    int FirstInstallmentDaysAfterBilling,
+    int InstallmentIntervalDays) : IRequest<IReadOnlyList<InstallmentResponse>>;

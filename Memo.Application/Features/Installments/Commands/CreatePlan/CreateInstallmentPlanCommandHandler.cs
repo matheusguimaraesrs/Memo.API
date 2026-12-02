@@ -20,12 +20,14 @@ internal sealed class CreateInstallmentPlanCommandHandler(
         if (sale is null)
             throw new EntityNotFoundException<Sale>();
 
-        IReadOnlyCollection<Installment> installments =
-            sale.CreateInstallmentPlan(request.InstallmentCount, request.FirstDueDate);
+        sale.ConfigurePaymentTerms(
+            request.InstallmentCount,
+            request.FirstInstallmentDaysAfterBilling,
+            request.InstallmentIntervalDays);
         saleRepository.Update(sale);
         await unitOfWork.SaveChangesAsync(ct);
 
-        return installments.Select(ToResponse).ToList();
+        return sale.Installments.Select(ToResponse).ToList();
     }
 
     internal static InstallmentResponse ToResponse(Installment installment) => new(

@@ -93,6 +93,7 @@ public sealed class UpdateSaleCommandHandlerTests
         await handler.HandleAsync(command, CancellationToken.None);
 
         sale.Installments.Should().BeEmpty();
+        sale.InstallmentCount.Should().Be(1);
         await _unitOfWork.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
     }
 
@@ -100,6 +101,7 @@ public sealed class UpdateSaleCommandHandlerTests
     public async Task HandleAsync_InstallmentPayment_CannotReplacePlanWithPaidInstallments()
     {
         Sale sale = CreateSaleWithPlan(out Customer customer, out Company company, out Seller seller, out Guid productId);
+        sale.RegisterInvoice("NF-123", new DateOnly(2020, 12, 10));
         sale.Installments.First().MarkAsPaid(DateTimeOffset.UtcNow);
         ConfigureReferences(sale, customer, company, seller);
         var handler = CreateHandler();
@@ -113,18 +115,19 @@ public sealed class UpdateSaleCommandHandlerTests
             [new SaleItemInput(productId, 1)],
             IsInstallmentPayment: true,
             InstallmentCount: 3,
-            FirstDueDate: new DateOnly(2026, 12, 10));
+            FirstInstallmentDaysAfterBilling: 0,
+            InstallmentIntervalDays: 30);
 
         Func<Task> act = async () => await handler.HandleAsync(command, CancellationToken.None);
 
         await act.Should().ThrowAsync<DomainException>()
-            .WithMessage("Não é possível remover um plano que possui parcelas pagas.");
+            .WithMessage("Não é possível alterar a forma de pagamento com parcelas pagas.");
         sale.Installments.Should().HaveCount(2);
         await _unitOfWork.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
     }
 
     [Fact]
-    public async Task HandleAsync_InstallmentPayment_CreatesPlanWhenNoneExists()
+    public async Task HandleAsync_InstallmentPayment_StoresTermsBeforeInvoice()
     {
         var customer = new Customer(
             "Customer",
@@ -153,12 +156,15 @@ public sealed class UpdateSaleCommandHandlerTests
             [new SaleItemInput(productId, 1)],
             IsInstallmentPayment: true,
             InstallmentCount: 2,
-            FirstDueDate: new DateOnly(2026, 12, 10));
+            FirstInstallmentDaysAfterBilling: 7,
+            InstallmentIntervalDays: 14);
 
         await handler.HandleAsync(command, CancellationToken.None);
 
-        sale.Installments.Should().HaveCount(2);
-        sale.Installments.Sum(installment => installment.InstallmentValue).Should().Be(25m);
+        sale.Installments.Should().BeEmpty();
+        sale.InstallmentCount.Should().Be(2);
+        sale.FirstInstallmentDaysAfterBilling.Should().Be(7);
+        sale.InstallmentIntervalDays.Should().Be(14);
         await _unitOfWork.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
     }
 
@@ -201,7 +207,7 @@ public sealed class UpdateSaleCommandHandlerTests
             TypeSale.SALE,
             [new SaleItem(productId, 1, 25m)],
             company.CommissionPercentage);
-        sale.CreateInstallmentPlan(2, new DateOnly(2026, 12, 10));
+        sale.ConfigurePaymentTerms(2, 7, 30);
         return sale;
     }
 }

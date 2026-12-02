@@ -23,23 +23,43 @@ internal sealed class CreateSaleValidator : AbstractValidator<CreateSaleCommand>
         RuleFor(sale => sale.InstallmentCount)
             .Must(count => !count.HasValue || count.Value is >= 1 and <= 12)
             .WithMessage("A quantidade de parcelas deve estar entre 1 e 12.")
-            .Must((sale, count) => count.HasValue == sale.FirstDueDate.HasValue)
-            .WithMessage("Informe juntos a quantidade de parcelas e o primeiro vencimento.");
-        RuleFor(sale => sale.FirstDueDate)
-            .Must(dueDate => !dueDate.HasValue || dueDate.Value != default)
-            .WithMessage("A data do primeiro vencimento é obrigatória.");
+            .Must((sale, count) => sale.IsInstallmentPayment switch
+            {
+                true => count is >= 2,
+                false => !count.HasValue || count == 1,
+                null => true
+            })
+            .WithMessage("O parcelamento deve ter entre 2 e 12 parcelas.");
+        RuleFor(sale => sale.FirstInstallmentDaysAfterBilling)
+            .Must(days => !days.HasValue || days.Value >= 0)
+            .WithMessage("O prazo do primeiro vencimento não pode ser negativo.");
+        RuleFor(sale => sale.InstallmentIntervalDays)
+            .Must(days => !days.HasValue || days.Value >= 0)
+            .WithMessage("O intervalo entre parcelas não pode ser negativo.");
         RuleFor(sale => sale.IsInstallmentPayment)
             .Must((sale, isInstallmentPayment) => isInstallmentPayment switch
             {
-                true => sale.InstallmentCount.HasValue && sale.FirstDueDate.HasValue,
-                false => !sale.InstallmentCount.HasValue && !sale.FirstDueDate.HasValue,
+                true => sale.InstallmentCount.HasValue &&
+                    sale.FirstInstallmentDaysAfterBilling.HasValue &&
+                    sale.InstallmentIntervalDays is > 0,
+                false => (sale.InstallmentCount is null or 1) &&
+                    (sale.InstallmentIntervalDays is null or 0),
                 null => true
             })
             .WithMessage("Informe a forma de pagamento e os dados do parcelamento corretamente.");
+        RuleFor(sale => sale)
+            .Must(sale => sale.InstallmentCount switch
+            {
+                null or 1 => sale.InstallmentIntervalDays is null or 0,
+                > 1 => sale.FirstInstallmentDaysAfterBilling.HasValue &&
+                    sale.InstallmentIntervalDays is > 0,
+                _ => true
+            })
+            .WithMessage("Informe os prazos do plano de pagamento corretamente.");
         RuleFor(sale => sale.TypeSale)
             .NotEqual(TypeSale.FREE_SAMPLE)
             .WithMessage("Não é possível parcelar uma amostra grátis.")
-            .When(sale => sale.InstallmentCount.HasValue);
+            .When(sale => sale.IsInstallmentPayment == true);
         RuleForEach(sale => sale.Items).ChildRules(item =>
         {
             item.RuleFor(saleItem => saleItem.ProductId)

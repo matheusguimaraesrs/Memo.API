@@ -60,7 +60,7 @@ public sealed class CreateSaleValidatorTests
     }
 
     [Fact]
-    public void Validate_InstallmentPlanWithoutFirstDueDate_ReturnsValidationError()
+    public void Validate_InstallmentPlanWithoutPaymentTerms_ReturnsValidationError()
     {
         var command = new CreateSaleCommand(
             Guid.NewGuid(),
@@ -69,13 +69,14 @@ public sealed class CreateSaleValidatorTests
             DateTime.UtcNow,
             TypeSale.SALE,
             [new SaleItemInput(Guid.NewGuid(), 1)],
+            IsInstallmentPayment: true,
             InstallmentCount: 3);
 
         var result = new CreateSaleValidator().Validate(command);
 
         result.Errors.Should().Contain(error =>
-            error.PropertyName == nameof(CreateSaleCommand.InstallmentCount) &&
-            error.ErrorMessage == "Informe juntos a quantidade de parcelas e o primeiro vencimento.");
+            error.PropertyName == nameof(CreateSaleCommand.IsInstallmentPayment) &&
+            error.ErrorMessage == "Informe a forma de pagamento e os dados do parcelamento corretamente.");
     }
 
     [Fact]
@@ -88,8 +89,10 @@ public sealed class CreateSaleValidatorTests
             DateTime.UtcNow,
             TypeSale.SALE,
             [new SaleItemInput(Guid.NewGuid(), 1)],
+            IsInstallmentPayment: true,
             InstallmentCount: 13,
-            FirstDueDate: new DateOnly(2027, 1, 1));
+            FirstInstallmentDaysAfterBilling: 0,
+            InstallmentIntervalDays: 30);
 
         var result = new CreateSaleValidator().Validate(command);
 

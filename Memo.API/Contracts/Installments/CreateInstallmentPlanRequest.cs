@@ -1,6 +1,7 @@
 namespace Memo.API.Contracts.Installments;
 
-/// <summary>Dados necessários para gerar as parcelas mensais de uma venda.</summary>
+/// <summary>Condições de pagamento calculadas após o faturamento do pedido.</summary>
 public sealed record CreateInstallmentPlanRequest(
     int InstallmentCount,
-    DateOnly FirstDueDate);
+    int FirstInstallmentDaysAfterBilling,
+    int InstallmentIntervalDays);

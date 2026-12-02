@@ -24,7 +24,8 @@ public sealed class UnmarkInstallmentPaidCommandHandlerTests
             TypeSale.SALE,
             [new SaleItem(Guid.NewGuid(), 1, 25m)],
             10m);
-        Installment installment = sale.CreateInstallmentPlan(1, new DateOnly(2026, 12, 10)).Single();
+        sale.RegisterInvoice("NF-123", new DateOnly(2020, 12, 10));
+        Installment installment = sale.Installments.Single();
         installment.MarkAsPaid(DateTimeOffset.UtcNow);
         _repository.GetByIdAsync(installment.Id, Arg.Any<CancellationToken>()).Returns(installment);
 

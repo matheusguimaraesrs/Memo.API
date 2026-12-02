@@ -11,6 +11,7 @@ public sealed record CreateSaleCommand(
     DateTime SaleDate,
     TypeSale TypeSale,
     IReadOnlyCollection<SaleItemInput> Items,
+    bool? IsInstallmentPayment = null,
     int? InstallmentCount = null,
-    DateOnly? FirstDueDate = null,
-    bool? IsInstallmentPayment = null) : IRequest<Guid>;
+    int? FirstInstallmentDaysAfterBilling = null,
+    int? InstallmentIntervalDays = null) : IRequest<Guid>;

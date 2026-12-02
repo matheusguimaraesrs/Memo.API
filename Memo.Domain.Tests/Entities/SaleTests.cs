@@ -54,23 +54,52 @@ public sealed class SaleTests
     }
 
     [Fact]
-    public void CreateInstallmentPlan_DistributesRemainderToLastInstallment()
+    public void RegisterInvoice_GeneratesReceivablesFromBillingDateAndPaymentTerms()
     {
         Sale sale = CreateSale(amount: 10m);
+        sale.ConfigurePaymentTerms(3, 0, 7);
+        Invoice invoice = sale.RegisterInvoice("NF-123", new DateOnly(2020, 1, 31));
 
-        IReadOnlyCollection<Installment> installments =
-            sale.CreateInstallmentPlan(3, new DateOnly(2026, 1, 31));
+        IReadOnlyCollection<Installment> installments = sale.Installments;
+        invoice.InvoiceNumber.Should().Be("NF-123");
+        invoice.SaleId.Should().Be(sale.Id);
 
         installments.Select(installment => installment.InstallmentValue)
             .Should().Equal(3.33m, 3.33m, 3.34m);
         installments.Sum(installment => installment.InstallmentValue).Should().Be(sale.Amount);
         installments.Select(installment => installment.DueDate)
-            .Should().Equal(new DateOnly(2026, 1, 31), new DateOnly(2026, 2, 28), new DateOnly(2026, 3, 31));
+            .Should().Equal(new DateOnly(2020, 1, 31), new DateOnly(2020, 2, 7), new DateOnly(2020, 2, 14));
         installments.Should().OnlyContain(installment => installment.SaleId == sale.Id);
     }
 
     [Fact]
-    public void CreateInstallmentPlan_RejectsFreeSample()
+    public void ConfigurePaymentTerms_DoesNotCreateReceivablesBeforeInvoice()
+    {
+        Sale sale = CreateSale(amount: 10m);
+
+        sale.ConfigurePaymentTerms(2, 14, 7);
+
+        sale.Installments.Should().BeEmpty();
+        sale.InstallmentCount.Should().Be(2);
+        sale.FirstInstallmentDaysAfterBilling.Should().Be(14);
+        sale.InstallmentIntervalDays.Should().Be(7);
+    }
+
+    [Fact]
+    public void RegisterInvoice_GeneratesOneCashReceivableWithConfiguredDueOffset()
+    {
+        Sale sale = CreateSale(amount: 25m);
+        sale.ConfigurePaymentTerms(1, 5, 0);
+
+        sale.RegisterInvoice("EXT/25-A", new DateOnly(2020, 1, 1));
+
+        sale.Installments.Should().ContainSingle()
+            .Which.DueDate.Should().Be(new DateOnly(2020, 1, 6));
+        sale.Installments.Single().InstallmentValue.Should().Be(25m);
+    }
+
+    [Fact]
+    public void RegisterInvoice_RejectsFreeSample()
     {
         Sale sale = new(
             Guid.NewGuid(),
@@ -81,27 +110,30 @@ public sealed class SaleTests
             [new SaleItem(Guid.NewGuid(), 1, 10m)],
             10m);
 
-        Action action = () => sale.CreateInstallmentPlan(1, new DateOnly(2026, 1, 1));
+        Action action = () => sale.RegisterInvoice("NF-123", new DateOnly(2020, 1, 1));
 
         action.Should().Throw<DomainException>();
     }
 
     [Fact]
-    public void CreateInstallmentPlan_RejectsMoreThanTwelveInstallments()
+    public void ConfigurePaymentTerms_RejectsMoreThanTwelveInstallments()
     {
         Sale sale = CreateSale(amount: 120m);
 
-        Action action = () => sale.CreateInstallmentPlan(13, new DateOnly(2026, 1, 1));
+        Action action = () => sale.ConfigurePaymentTerms(13, 0, 1);
 
         action.Should().Throw<DomainException>()
             .WithMessage("A quantidade de parcelas deve estar entre 1 e 12.");
     }
 
     [Fact]
-    public void Update_RejectsAmountChangeWhenInstallmentPlanExists()
+    public void Update_RejectsAmountChangeWhenInstallmentHasBeenPaid()
     {
         Sale sale = CreateSale(amount: 10m);
-        sale.CreateInstallmentPlan(2, new DateOnly(2026, 1, 1));
+        sale.ConfigurePaymentTerms(2, 0, 7);
+        sale.RegisterInvoice("NF-123", new DateOnly(2020, 1, 1));
+        Installment installment = sale.Installments.First();
+        installment.MarkAsPaid(DateTimeOffset.UtcNow);
 
         Action action = () => sale.Update(
             sale.CustomerId,
@@ -120,20 +152,23 @@ public sealed class SaleTests
     public void RemoveInstallmentPlan_RejectsPaidInstallments()
     {
         Sale sale = CreateSale(amount: 10m);
-        Installment installment = sale.CreateInstallmentPlan(1, new DateOnly(2026, 1, 1)).Single();
+        sale.ConfigurePaymentTerms(2, 0, 7);
+        sale.RegisterInvoice("NF-123", new DateOnly(2020, 1, 1));
+        Installment installment = sale.Installments.First();
         installment.MarkAsPaid(DateTimeOffset.UtcNow);
 
         Action action = sale.RemoveInstallmentPlan;
 
         action.Should().Throw<DomainException>();
-        sale.Installments.Should().ContainSingle();
+        sale.Installments.Should().HaveCount(2);
     }
 
     [Fact]
     public void MarkAsUnpaid_ClearsPaidStatus()
     {
         Sale sale = CreateSale(amount: 10m);
-        Installment installment = sale.CreateInstallmentPlan(1, new DateOnly(2026, 1, 1)).Single();
+        sale.RegisterInvoice("NF-123", new DateOnly(2020, 1, 1));
+        Installment installment = sale.Installments.Single();
         installment.MarkAsPaid(DateTimeOffset.UtcNow);
 
         installment.MarkAsUnpaid();
@@ -146,7 +181,8 @@ public sealed class SaleTests
     public void MarkAsUnpaid_RejectsInstallmentThatIsAlreadyUnpaid()
     {
         Sale sale = CreateSale(amount: 10m);
-        Installment installment = sale.CreateInstallmentPlan(1, new DateOnly(2026, 1, 1)).Single();
+        sale.RegisterInvoice("NF-123", new DateOnly(2020, 1, 1));
+        Installment installment = sale.Installments.Single();
 
         Action action = installment.MarkAsUnpaid;
 
@@ -158,7 +194,8 @@ public sealed class SaleTests
     public void EnsureCanBeDeleted_RejectsSaleWithPaidInstallments()
     {
         Sale sale = CreateSale(amount: 10m);
-        Installment installment = sale.CreateInstallmentPlan(1, new DateOnly(2026, 1, 1)).Single();
+        sale.RegisterInvoice("NF-123", new DateOnly(2020, 1, 1));
+        Installment installment = sale.Installments.Single();
         installment.MarkAsPaid(DateTimeOffset.UtcNow);
 
         Action action = sale.EnsureCanBeDeleted;

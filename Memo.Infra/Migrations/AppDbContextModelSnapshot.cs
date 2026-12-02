@@ -111,7 +111,6 @@ namespace Memo.Infra.Migrations
             modelBuilder.Entity("Memo.Domain.Entities.Installment", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
                     b.Property<DateTime>("CreatedAt")
@@ -158,6 +157,51 @@ namespace Memo.Infra.Migrations
                         .HasFilter("\"IsDeleted\" = false");
 
                     b.ToTable("Installments", (string)null);
+                });
+
+            modelBuilder.Entity("Memo.Domain.Entities.Invoice", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateOnly>("BillingDate")
+                        .HasColumnType("date");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("CreatedBy")
+                        .HasColumnType("text");
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("DeletedBy")
+                        .HasColumnType("text");
+
+                    b.Property<string>("InvoiceNumber")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("boolean");
+
+                    b.Property<Guid>("SaleId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SaleId")
+                        .IsUnique();
+
+                    b.ToTable("Invoices", (string)null);
                 });
 
             modelBuilder.Entity("Memo.Domain.Entities.Product", b =>
@@ -246,6 +290,21 @@ namespace Memo.Infra.Migrations
                     b.Property<string>("DeletedBy")
                         .HasColumnType("text");
 
+                    b.Property<int>("FirstInstallmentDaysAfterBilling")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0);
+
+                    b.Property<int>("InstallmentCount")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(1);
+
+                    b.Property<int>("InstallmentIntervalDays")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0);
+
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("boolean");
 
@@ -278,7 +337,6 @@ namespace Memo.Infra.Migrations
             modelBuilder.Entity("Memo.Domain.Entities.SaleItem", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
                     b.Property<DateTime>("CreatedAt")
@@ -439,6 +497,15 @@ namespace Memo.Infra.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Memo.Domain.Entities.Invoice", b =>
+                {
+                    b.HasOne("Memo.Domain.Entities.Sale", null)
+                        .WithOne("Invoice")
+                        .HasForeignKey("Memo.Domain.Entities.Invoice", "SaleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Memo.Domain.Entities.Product", b =>
                 {
                     b.HasOne("Memo.Domain.Entities.Company", null)
@@ -487,6 +554,8 @@ namespace Memo.Infra.Migrations
             modelBuilder.Entity("Memo.Domain.Entities.Sale", b =>
                 {
                     b.Navigation("Installments");
+
+                    b.Navigation("Invoice");
 
                     b.Navigation("Items");
                 });

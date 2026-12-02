@@ -16,14 +16,28 @@ Accept: application/json
 GET {{Memo.API_HostAddress}}/api/installments/sale/{{saleId}}
 Accept: application/json
 
-### Create a monthly installment plan
+### Configure payment terms (receivables are generated when invoiced)
 POST {{Memo.API_HostAddress}}/api/installments/sale/{{saleId}}
 Content-Type: application/json
 
 {
   "installmentCount": 3,
-  "firstDueDate": "2026-12-10"
+  "firstInstallmentDaysAfterBilling": 7,
+  "installmentIntervalDays": 7
 }
+
+### Register the externally issued invoice
+POST {{Memo.API_HostAddress}}/api/invoices/sale/{{saleId}}
+Content-Type: application/json
+
+{
+  "invoiceNumber": "NF-2026-000123",
+  "billingDate": "2026-12-10"
+}
+
+### Get invoice registered for a sale
+GET {{Memo.API_HostAddress}}/api/invoices/sale/{{saleId}}
+Accept: application/json
 
 ### Mark an installment as paid
 PATCH {{Memo.API_HostAddress}}/api/installments/{{installmentId}}/paid
@@ -36,7 +50,7 @@ Accept: application/json
 ### Remove an unpaid installment plan
 DELETE {{Memo.API_HostAddress}}/api/installments/sale/{{saleId}}
 
-### Create a sale and its installment plan in one request
+### Create a sale order with payment terms
 POST {{Memo.API_HostAddress}}/api/sales
 Content-Type: application/json
 
@@ -52,6 +66,8 @@ Content-Type: application/json
       "quantity": 1
     }
   ],
+  "isInstallmentPayment": true,
   "installmentCount": 3,
-  "firstDueDate": "2027-01-02"
+  "firstInstallmentDaysAfterBilling": 7,
+  "installmentIntervalDays": 7
 }

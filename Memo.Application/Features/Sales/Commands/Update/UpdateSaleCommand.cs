@@ -14,4 +14,5 @@ public sealed record UpdateSaleCommand(
     IReadOnlyCollection<SaleItemInput> Items,
     bool? IsInstallmentPayment = null,
     int? InstallmentCount = null,
-    DateOnly? FirstDueDate = null) : IRequest<Guid>;
+    int? FirstInstallmentDaysAfterBilling = null,
+    int? InstallmentIntervalDays = null) : IRequest<Guid>;

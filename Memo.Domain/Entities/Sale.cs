@@ -16,6 +16,10 @@ public sealed class Sale : AuditableEntity
     public TypeSale TypeSale { get; private set; }
     public decimal Amount { get; private set; }
     public decimal Commission { get; private set; }
+    public int InstallmentCount { get; private set; } = 1;
+    public int FirstInstallmentDaysAfterBilling { get; private set; }
+    public int InstallmentIntervalDays { get; private set; }
+    public Invoice? Invoice { get; private set; }
     public IReadOnlyCollection<SaleItem> Items => _items.AsReadOnly();
     public IReadOnlyCollection<Installment> Installments => _installments.AsReadOnly();
 
@@ -51,9 +55,15 @@ public sealed class Sale : AuditableEntity
     {
         Validate(customerId, companyId, sellerId, saleDate, typeSale, items, commissionPercentage);
         decimal updatedAmount = CalculateAmount(typeSale, items);
-        if (_installments.Count > 0 && updatedAmount != Amount)
+        bool amountChanged = updatedAmount != Amount;
+        if (_installments.Any(installment => installment.IsPaid) && updatedAmount != Amount)
             throw new DomainException(
-                "Remova o plano de parcelas não pagas antes de alterar o valor da venda.");
+                "Não é possível alterar o valor de uma venda que possui parcelas pagas.");
+        if (typeSale == TypeSale.FREE_SAMPLE && Invoice is not null)
+            throw new DomainException("Não é possível alterar para amostra grátis uma venda já faturada.");
+        if (amountChanged && Invoice is not null)
+            EnsureScheduleValid(Invoice.BillingDate, InstallmentCount,
+                FirstInstallmentDaysAfterBilling, InstallmentIntervalDays, updatedAmount);
 
         CustomerId = customerId;
         CompanyId = companyId;
@@ -62,47 +72,77 @@ public sealed class Sale : AuditableEntity
         TypeSale = typeSale;
         ReplaceItems(items);
         Commission = CalculateCommission(typeSale, Amount, commissionPercentage);
+        if (amountChanged)
+        {
+            if (Invoice is not null)
+                RebuildInstallments();
+            else if (_installments.Count > 0)
+                _installments.Clear();
+        }
     }
 
-    public IReadOnlyCollection<Installment> CreateInstallmentPlan(
+    public void ConfigurePaymentTerms(
         int installmentCount,
-        DateOnly firstDueDate)
+        int firstInstallmentDaysAfterBilling,
+        int installmentIntervalDays)
     {
-        if (TypeSale == TypeSale.FREE_SAMPLE || Amount <= 0)
-            throw new DomainException("Não é possível parcelar uma amostra grátis ou uma venda sem valor.");
-        if (_installments.Count > 0)
-            throw new DomainException("A venda já possui um plano de parcelas.");
         if (installmentCount is < 1 or > 12)
             throw new DomainException("A quantidade de parcelas deve estar entre 1 e 12.");
-        if (firstDueDate == default)
-            throw new DomainException("A data do primeiro vencimento é obrigatória.");
+        if (firstInstallmentDaysAfterBilling < 0)
+            throw new DomainException("O prazo do primeiro vencimento não pode ser negativo.");
+        if (installmentCount == 1 && installmentIntervalDays != 0)
+            throw new DomainException("O intervalo deve ser zero para pagamento à vista.");
+        if (installmentCount > 1 && installmentIntervalDays <= 0)
+            throw new DomainException("O intervalo entre parcelas deve ser maior que zero.");
+        if (TypeSale == TypeSale.FREE_SAMPLE && installmentCount > 1)
+            throw new DomainException("Não é possível parcelar uma amostra grátis.");
 
-        decimal regularValue = decimal.Floor(Amount / installmentCount * 100m) / 100m;
-        if (regularValue <= 0)
-            throw new DomainException("O valor da venda não permite essa quantidade de parcelas.");
+        bool termsChanged = InstallmentCount != installmentCount ||
+            FirstInstallmentDaysAfterBilling != firstInstallmentDaysAfterBilling ||
+            InstallmentIntervalDays != installmentIntervalDays;
+        if (termsChanged && _installments.Any(installment => installment.IsPaid))
+            throw new DomainException("Não é possível alterar a forma de pagamento com parcelas pagas.");
+        if (Invoice is not null)
+            EnsureScheduleValid(Invoice.BillingDate, installmentCount,
+                firstInstallmentDaysAfterBilling, installmentIntervalDays, Amount);
 
-        for (int index = 0; index < installmentCount; index++)
+        InstallmentCount = installmentCount;
+        FirstInstallmentDaysAfterBilling = firstInstallmentDaysAfterBilling;
+        InstallmentIntervalDays = installmentIntervalDays;
+
+        if (termsChanged)
         {
-            decimal value = index == installmentCount - 1
-                ? Amount - regularValue * (installmentCount - 1)
-                : regularValue;
-            var installment = new Installment(
-                index + 1,
-                firstDueDate.AddMonths(index),
-                value);
-            installment.AssignToSale(Id);
-            _installments.Add(installment);
+            if (Invoice is not null)
+                RebuildInstallments();
+            else
+                _installments.Clear();
         }
+    }
 
-        return _installments.AsReadOnly();
+    public Invoice RegisterInvoice(string invoiceNumber, DateOnly billingDate)
+    {
+        if (TypeSale == TypeSale.FREE_SAMPLE || Amount <= 0)
+            throw new DomainException("Não é possível faturar uma amostra grátis ou uma venda sem valor.");
+        if (Invoice is not null)
+            throw new DomainException("Este pedido já possui uma nota fiscal.");
+        if (string.IsNullOrWhiteSpace(invoiceNumber))
+            throw new DomainException("O número da nota fiscal é obrigatório.");
+        if (billingDate == default || billingDate > DateOnly.FromDateTime(DateTime.UtcNow))
+            throw new DomainException("A data de faturamento é obrigatória e não pode ser futura.");
+        bool hasHistoricalInstallments = _installments.Count > 0;
+        if (!hasHistoricalInstallments)
+            EnsureScheduleValid(billingDate, InstallmentCount,
+                FirstInstallmentDaysAfterBilling, InstallmentIntervalDays, Amount);
+
+        Invoice = new Invoice(Id, invoiceNumber.Trim(), billingDate);
+        if (!hasHistoricalInstallments)
+            RebuildInstallments();
+        return Invoice;
     }
 
     public void RemoveInstallmentPlan()
     {
-        if (_installments.Any(installment => installment.IsPaid))
-            throw new DomainException("Não é possível remover um plano que possui parcelas pagas.");
-
-        _installments.Clear();
+        ConfigurePaymentTerms(1, 0, 0);
     }
 
     public void EnsureCanBeDeleted()
@@ -150,6 +190,50 @@ public sealed class Sale : AuditableEntity
         _items.Clear();
         _items.AddRange(items);
         Amount = amount;
+    }
+
+    private void RebuildInstallments()
+    {
+        if (Invoice is null)
+            return;
+        EnsureScheduleValid(Invoice.BillingDate, InstallmentCount,
+            FirstInstallmentDaysAfterBilling, InstallmentIntervalDays, Amount);
+
+        _installments.Clear();
+        decimal regularValue = decimal.Floor(Amount / InstallmentCount * 100m) / 100m;
+        for (int index = 0; index < InstallmentCount; index++)
+        {
+            decimal value = index == InstallmentCount - 1
+                ? Amount - regularValue * (InstallmentCount - 1)
+                : regularValue;
+            int dueOffset = FirstInstallmentDaysAfterBilling + InstallmentIntervalDays * index;
+            var installment = new Installment(
+                index + 1,
+                Invoice.BillingDate.AddDays(dueOffset),
+                value);
+            installment.AssignToSale(Id);
+            _installments.Add(installment);
+        }
+    }
+
+    private static void EnsureScheduleValid(
+        DateOnly billingDate,
+        int installmentCount,
+        int firstInstallmentDaysAfterBilling,
+        int installmentIntervalDays,
+        decimal amount)
+    {
+        if (amount <= 0)
+            throw new DomainException("Não é possível gerar recebíveis para uma venda sem valor.");
+
+        long lastDueOffset = firstInstallmentDaysAfterBilling +
+            (long)installmentIntervalDays * (installmentCount - 1);
+        if (lastDueOffset > DateOnly.MaxValue.DayNumber - billingDate.DayNumber)
+            throw new DomainException("Os prazos de pagamento excedem o limite de data permitido.");
+
+        decimal regularValue = decimal.Floor(amount / installmentCount * 100m) / 100m;
+        if (regularValue <= 0)
+            throw new DomainException("O valor da venda não permite essa quantidade de parcelas.");
     }
 
     private static decimal CalculateAmount(TypeSale typeSale, IEnumerable<SaleItem> items)
