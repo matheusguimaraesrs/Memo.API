@@ -36,5 +36,12 @@ internal sealed class SaleConfiguration : IEntityTypeConfiguration<Sale>
             .IsRequired();
         builder.Navigation(sale => sale.Items)
             .UsePropertyAccessMode(PropertyAccessMode.Field);
+        builder.HasMany(sale => sale.Installments)
+            .WithOne()
+            .HasForeignKey(installment => installment.SaleId)
+            .OnDelete(DeleteBehavior.Cascade)
+            .IsRequired();
+        builder.Navigation(sale => sale.Installments)
+            .UsePropertyAccessMode(PropertyAccessMode.Field);
     }
 }

@@ -10,6 +10,7 @@ internal sealed class SaleItemConfiguration : IEntityTypeConfiguration<SaleItem>
     {
         builder.ToTable("SaleItems");
         builder.HasKey(item => item.Id);
+        builder.Property(item => item.Id).ValueGeneratedNever();
         builder.Property(item => item.Quantity).IsRequired();
         builder.Property(item => item.UnitPrice).IsRequired().HasPrecision(12, 2);
         builder.HasIndex(item => item.SaleId);

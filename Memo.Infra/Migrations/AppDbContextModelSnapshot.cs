@@ -108,6 +108,58 @@ namespace Memo.Infra.Migrations
                     b.ToTable("Customers", (string)null);
                 });
 
+            modelBuilder.Entity("Memo.Domain.Entities.Installment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("CreatedBy")
+                        .HasColumnType("text");
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("DeletedBy")
+                        .HasColumnType("text");
+
+                    b.Property<DateOnly>("DueDate")
+                        .HasColumnType("date");
+
+                    b.Property<int>("InstallmentNumber")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal>("InstallmentValue")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("numeric(12,2)");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTimeOffset?>("PaidAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("SaleId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SaleId", "InstallmentNumber")
+                        .IsUnique()
+                        .HasFilter("\"IsDeleted\" = false");
+
+                    b.ToTable("Installments", (string)null);
+                });
+
             modelBuilder.Entity("Memo.Domain.Entities.Product", b =>
                 {
                     b.Property<Guid>("Id")
@@ -378,6 +430,15 @@ namespace Memo.Infra.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Memo.Domain.Entities.Installment", b =>
+                {
+                    b.HasOne("Memo.Domain.Entities.Sale", null)
+                        .WithMany("Installments")
+                        .HasForeignKey("SaleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Memo.Domain.Entities.Product", b =>
                 {
                     b.HasOne("Memo.Domain.Entities.Company", null)
@@ -425,6 +486,8 @@ namespace Memo.Infra.Migrations
 
             modelBuilder.Entity("Memo.Domain.Entities.Sale", b =>
                 {
+                    b.Navigation("Installments");
+
                     b.Navigation("Items");
                 });
 #pragma warning restore 612, 618

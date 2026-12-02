@@ -23,6 +23,7 @@ internal sealed class SaleRepository(AppDbContext context, IPaginationService pa
     {
         return await context.Sales
             .Include(sale => sale.Items)
+            .Include(sale => sale.Installments)
             .FirstOrDefaultAsync(sale => sale.Id == id, ct);
     }
 
@@ -34,9 +35,21 @@ internal sealed class SaleRepository(AppDbContext context, IPaginationService pa
 
     public Sale Update(Sale sale)
     {
-        context.Entry(sale).State = EntityState.Modified;
-        foreach (SaleItem item in sale.Items)
-            context.Entry(item).State = EntityState.Added;
+        if (context.Entry(sale).State == EntityState.Detached)
+        {
+            SaleItem[] detachedItems = sale.Items.ToArray();
+            Installment[] detachedInstallments = sale.Installments.ToArray();
+
+            context.Entry(sale).State = EntityState.Modified;
+            foreach (SaleItem item in detachedItems)
+                context.Entry(item).State = EntityState.Added;
+            foreach (Installment installment in detachedInstallments)
+                context.Entry(installment).State = EntityState.Added;
+        }
+        else
+        {
+            context.ChangeTracker.DetectChanges();
+        }
 
         return sale;
     }

@@ -16,6 +16,7 @@ internal sealed class DeleteSaleCommandHandler(
         if (sale is null)
             throw new EntityNotFoundException<Sale>();
 
+        sale.EnsureCanBeDeleted();
         repository.Delete(sale);
         await unitOfWork.SaveChangesAsync(ct);
 

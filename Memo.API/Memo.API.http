@@ -4,3 +4,26 @@ GET {{Memo.API_HostAddress}}/weatherforecast/
 Accept: application/json
 
 ###
+
+@saleId = 00000000-0000-0000-0000-000000000001
+@installmentId = 00000000-0000-0000-0000-000000000002
+
+### List installments for a sale
+GET {{Memo.API_HostAddress}}/api/installments/sale/{{saleId}}
+Accept: application/json
+
+### Create a monthly installment plan
+POST {{Memo.API_HostAddress}}/api/installments/sale/{{saleId}}
+Content-Type: application/json
+
+{
+  "installmentCount": 3,
+  "firstDueDate": "2026-12-10"
+}
+
+### Mark an installment as paid
+PATCH {{Memo.API_HostAddress}}/api/installments/{{installmentId}}/paid
+Accept: application/json
+
+### Remove an unpaid installment plan
+DELETE {{Memo.API_HostAddress}}/api/installments/sale/{{saleId}}

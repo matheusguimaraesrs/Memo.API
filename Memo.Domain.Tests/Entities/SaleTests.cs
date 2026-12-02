@@ -1,6 +1,7 @@
 using FluentAssertions;
 using Memo.Domain.Entities;
 using Memo.Domain.Enums;
+using Memo.Domain.Exceptions;
 using Xunit;
 
 namespace Memo.Domain.Tests.Entities;
@@ -51,4 +52,90 @@ public sealed class SaleTests
         sale.Commission.Should().Be(0m);
         sale.Items.Single().UnitPrice.Should().Be(12.50m);
     }
+
+    [Fact]
+    public void CreateInstallmentPlan_DistributesRemainderToLastInstallment()
+    {
+        Sale sale = CreateSale(amount: 10m);
+
+        IReadOnlyCollection<Installment> installments =
+            sale.CreateInstallmentPlan(3, new DateOnly(2026, 1, 31));
+
+        installments.Select(installment => installment.InstallmentValue)
+            .Should().Equal(3.33m, 3.33m, 3.34m);
+        installments.Sum(installment => installment.InstallmentValue).Should().Be(sale.Amount);
+        installments.Select(installment => installment.DueDate)
+            .Should().Equal(new DateOnly(2026, 1, 31), new DateOnly(2026, 2, 28), new DateOnly(2026, 3, 31));
+        installments.Should().OnlyContain(installment => installment.SaleId == sale.Id);
+    }
+
+    [Fact]
+    public void CreateInstallmentPlan_RejectsFreeSample()
+    {
+        Sale sale = new(
+            Guid.NewGuid(),
+            Guid.NewGuid(),
+            Guid.NewGuid(),
+            DateTime.UtcNow,
+            TypeSale.FREE_SAMPLE,
+            [new SaleItem(Guid.NewGuid(), 1, 10m)],
+            10m);
+
+        Action action = () => sale.CreateInstallmentPlan(1, new DateOnly(2026, 1, 1));
+
+        action.Should().Throw<DomainException>();
+    }
+
+    [Fact]
+    public void Update_RejectsAmountChangeWhenInstallmentPlanExists()
+    {
+        Sale sale = CreateSale(amount: 10m);
+        sale.CreateInstallmentPlan(2, new DateOnly(2026, 1, 1));
+
+        Action action = () => sale.Update(
+            sale.CustomerId,
+            sale.CompanyId,
+            sale.SellerId,
+            DateTime.UtcNow,
+            TypeSale.SALE,
+            [new SaleItem(Guid.NewGuid(), 1, 11m)],
+            10m);
+
+        action.Should().Throw<DomainException>();
+        sale.Amount.Should().Be(10m);
+    }
+
+    [Fact]
+    public void RemoveInstallmentPlan_RejectsPaidInstallments()
+    {
+        Sale sale = CreateSale(amount: 10m);
+        Installment installment = sale.CreateInstallmentPlan(1, new DateOnly(2026, 1, 1)).Single();
+        installment.MarkAsPaid(DateTimeOffset.UtcNow);
+
+        Action action = sale.RemoveInstallmentPlan;
+
+        action.Should().Throw<DomainException>();
+        sale.Installments.Should().ContainSingle();
+    }
+
+    [Fact]
+    public void EnsureCanBeDeleted_RejectsSaleWithPaidInstallments()
+    {
+        Sale sale = CreateSale(amount: 10m);
+        Installment installment = sale.CreateInstallmentPlan(1, new DateOnly(2026, 1, 1)).Single();
+        installment.MarkAsPaid(DateTimeOffset.UtcNow);
+
+        Action action = sale.EnsureCanBeDeleted;
+
+        action.Should().Throw<DomainException>();
+    }
+
+    private static Sale CreateSale(decimal amount) => new(
+        Guid.NewGuid(),
+        Guid.NewGuid(),
+        Guid.NewGuid(),
+        DateTime.UtcNow,
+        TypeSale.SALE,
+        [new SaleItem(Guid.NewGuid(), 1, amount)],
+        10m);
 }

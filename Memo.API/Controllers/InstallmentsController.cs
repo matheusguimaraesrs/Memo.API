@@ -1,0 +1,57 @@
+using Memo.Application.Common.CQRS;
+using Memo.Application.Features.Installments.Commands.CreatePlan;
+using Memo.Application.Features.Installments.Commands.DeletePlan;
+using Memo.Application.Features.Installments.Commands.MarkPaid;
+using Memo.Application.Features.Installments.Queries.GetBySaleId;
+using Memo.API.Contracts.Installments;
+using Microsoft.AspNetCore.Mvc;
+
+namespace Memo.API.Controllers;
+
+[ApiController]
+[Route("api/installments")]
+public sealed class InstallmentsController(IMediator mediator) : ControllerBase
+{
+    [HttpGet("sale/{saleId:guid}")]
+    [EndpointSummary("Listar parcelas de uma venda")]
+    [EndpointDescription("Retorna as parcelas ordenadas pelo número da parcela.")]
+    public async Task<IActionResult> GetBySaleId(Guid saleId, CancellationToken ct = default)
+    {
+        var result = await mediator.SendAsync(new GetInstallmentsBySaleIdQuery(saleId), ct);
+        return Ok(result);
+    }
+
+    [HttpPost("sale/{saleId:guid}")]
+    [EndpointSummary("Criar plano de parcelas")]
+    [EndpointDescription("Gera parcelas mensais para uma venda.")]
+    public async Task<IActionResult> CreatePlan(
+        Guid saleId,
+        [FromBody] CreateInstallmentPlanRequest request,
+        CancellationToken ct = default)
+    {
+        var command = new CreateInstallmentPlanCommand(
+            saleId,
+            request.InstallmentCount,
+            request.FirstDueDate);
+        var result = await mediator.SendAsync(command, ct);
+        return CreatedAtAction(nameof(GetBySaleId), new { saleId }, result);
+    }
+
+    [HttpDelete("sale/{saleId:guid}")]
+    [EndpointSummary("Remover plano de parcelas")]
+    [EndpointDescription("Remove o plano quando nenhuma parcela foi paga.")]
+    public async Task<IActionResult> DeletePlan(Guid saleId, CancellationToken ct = default)
+    {
+        await mediator.SendAsync(new DeleteInstallmentPlanCommand(saleId), ct);
+        return NoContent();
+    }
+
+    [HttpPatch("{installmentId:guid}/paid")]
+    [EndpointSummary("Marcar parcela como paga")]
+    [EndpointDescription("Registra a quitação integral da parcela na data atual.")]
+    public async Task<IActionResult> MarkAsPaid(Guid installmentId, CancellationToken ct = default)
+    {
+        var result = await mediator.SendAsync(new MarkInstallmentPaidCommand(installmentId), ct);
+        return Ok(result);
+    }
+}
