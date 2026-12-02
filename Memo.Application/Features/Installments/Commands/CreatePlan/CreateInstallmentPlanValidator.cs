@@ -9,8 +9,8 @@ internal sealed class CreateInstallmentPlanValidator : AbstractValidator<CreateI
         RuleFor(command => command.SaleId)
             .NotEmpty().WithMessage("A venda é obrigatória.");
         RuleFor(command => command.InstallmentCount)
-            .InclusiveBetween(1, 120)
-            .WithMessage("A quantidade de parcelas deve estar entre 1 e 120.");
+            .InclusiveBetween(1, 12)
+            .WithMessage("A quantidade de parcelas deve estar entre 1 e 12.");
         RuleFor(command => command.FirstDueDate)
             .Must(dueDate => dueDate != default)
             .WithMessage("A data do primeiro vencimento é obrigatória.");

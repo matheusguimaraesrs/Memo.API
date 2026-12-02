@@ -87,6 +87,17 @@ public sealed class SaleTests
     }
 
     [Fact]
+    public void CreateInstallmentPlan_RejectsMoreThanTwelveInstallments()
+    {
+        Sale sale = CreateSale(amount: 120m);
+
+        Action action = () => sale.CreateInstallmentPlan(13, new DateOnly(2026, 1, 1));
+
+        action.Should().Throw<DomainException>()
+            .WithMessage("A quantidade de parcelas deve estar entre 1 e 12.");
+    }
+
+    [Fact]
     public void Update_RejectsAmountChangeWhenInstallmentPlanExists()
     {
         Sale sale = CreateSale(amount: 10m);

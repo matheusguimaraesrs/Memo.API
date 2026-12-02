@@ -72,8 +72,8 @@ public sealed class Sale : AuditableEntity
             throw new DomainException("Não é possível parcelar uma amostra grátis ou uma venda sem valor.");
         if (_installments.Count > 0)
             throw new DomainException("A venda já possui um plano de parcelas.");
-        if (installmentCount is < 1 or > 120)
-            throw new DomainException("A quantidade de parcelas deve estar entre 1 e 120.");
+        if (installmentCount is < 1 or > 12)
+            throw new DomainException("A quantidade de parcelas deve estar entre 1 e 12.");
         if (firstDueDate == default)
             throw new DomainException("A data do primeiro vencimento é obrigatória.");
 
