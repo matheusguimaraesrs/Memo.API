@@ -23,7 +23,8 @@ internal sealed class CreateInstallmentPlanCommandHandler(
         sale.ConfigurePaymentTerms(
             request.InstallmentCount,
             request.FirstInstallmentDaysAfterBilling,
-            request.InstallmentIntervalDays);
+            request.InstallmentIntervalDays,
+            request.CashDueDate);
         saleRepository.Update(sale);
         await unitOfWork.SaveChangesAsync(ct);
 

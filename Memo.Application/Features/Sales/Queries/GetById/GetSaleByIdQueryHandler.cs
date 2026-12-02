@@ -28,6 +28,7 @@ internal sealed class GetSaleByIdQueryHandler(ISaleRepository repository)
             sale.InstallmentCount,
             sale.FirstInstallmentDaysAfterBilling,
             sale.InstallmentIntervalDays,
+            sale.CashDueDate,
             sale.Invoice is null
                 ? null
                 : new InvoiceResponse(

@@ -34,7 +34,8 @@ public sealed class InstallmentsController(IMediator mediator) : ControllerBase
             saleId,
             request.InstallmentCount,
             request.FirstInstallmentDaysAfterBilling,
-            request.InstallmentIntervalDays);
+            request.InstallmentIntervalDays,
+            request.CashDueDate);
         var result = await mediator.SendAsync(command, ct);
         return Ok(result);
     }

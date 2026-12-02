@@ -38,12 +38,16 @@ internal sealed class UpdateSaleValidator : AbstractValidator<UpdateSaleCommand>
         RuleFor(sale => sale.InstallmentIntervalDays)
             .Must(days => !days.HasValue || days.Value >= 0)
             .WithMessage("O intervalo entre parcelas não pode ser negativo.");
+        RuleFor(sale => sale.CashDueDate)
+            .Must(date => !date.HasValue || date.Value != default)
+            .WithMessage("A data do pagamento à vista é inválida.");
         RuleFor(sale => sale.IsInstallmentPayment)
             .Must((sale, isInstallmentPayment) => isInstallmentPayment switch
             {
                 true => sale.InstallmentCount.HasValue &&
                     sale.FirstInstallmentDaysAfterBilling.HasValue &&
-                    sale.InstallmentIntervalDays is > 0,
+                    sale.InstallmentIntervalDays is > 0 &&
+                    !sale.CashDueDate.HasValue,
                 false => (sale.InstallmentCount is null or 1) &&
                     (sale.InstallmentIntervalDays is null or 0),
                 null => true
@@ -54,7 +58,8 @@ internal sealed class UpdateSaleValidator : AbstractValidator<UpdateSaleCommand>
             {
                 null or 1 => sale.InstallmentIntervalDays is null or 0,
                 > 1 => sale.FirstInstallmentDaysAfterBilling.HasValue &&
-                    sale.InstallmentIntervalDays is > 0,
+                    sale.InstallmentIntervalDays is > 0 &&
+                    !sale.CashDueDate.HasValue,
                 _ => true
             })
             .WithMessage("Informe os prazos do plano de pagamento corretamente.");

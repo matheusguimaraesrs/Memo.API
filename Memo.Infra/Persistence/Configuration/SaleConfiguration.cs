@@ -17,6 +17,7 @@ internal sealed class SaleConfiguration : IEntityTypeConfiguration<Sale>
         builder.Property(sale => sale.InstallmentCount).IsRequired().HasDefaultValue(1);
         builder.Property(sale => sale.FirstInstallmentDaysAfterBilling).IsRequired().HasDefaultValue(0);
         builder.Property(sale => sale.InstallmentIntervalDays).IsRequired().HasDefaultValue(0);
+        builder.Property(sale => sale.CashDueDate);
         builder.HasOne<Customer>()
             .WithMany()
             .HasForeignKey(sale => sale.CustomerId)

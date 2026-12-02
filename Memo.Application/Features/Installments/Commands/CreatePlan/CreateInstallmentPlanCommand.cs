@@ -8,4 +8,5 @@ public sealed record CreateInstallmentPlanCommand(
     Guid SaleId,
     int InstallmentCount,
     int FirstInstallmentDaysAfterBilling,
-    int InstallmentIntervalDays) : IRequest<IReadOnlyList<InstallmentResponse>>;
+    int InstallmentIntervalDays,
+    DateOnly? CashDueDate = null) : IRequest<IReadOnlyList<InstallmentResponse>>;

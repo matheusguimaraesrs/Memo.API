@@ -15,4 +15,5 @@ public sealed record SaleResponse(
     int InstallmentCount,
     int FirstInstallmentDaysAfterBilling,
     int InstallmentIntervalDays,
+    DateOnly? CashDueDate,
     InvoiceResponse? Invoice);

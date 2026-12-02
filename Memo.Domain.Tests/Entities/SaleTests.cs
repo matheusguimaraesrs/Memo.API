@@ -86,15 +86,16 @@ public sealed class SaleTests
     }
 
     [Fact]
-    public void RegisterInvoice_GeneratesOneCashReceivableWithConfiguredDueOffset()
+    public void RegisterInvoice_UsesFixedCashDueDateInsteadOfBillingDate()
     {
         Sale sale = CreateSale(amount: 25m);
-        sale.ConfigurePaymentTerms(1, 5, 0);
+        var dueDate = new DateOnly(2020, 1, 6);
+        sale.ConfigurePaymentTerms(1, 0, 0, dueDate);
 
-        sale.RegisterInvoice("EXT/25-A", new DateOnly(2020, 1, 1));
+        sale.RegisterInvoice("EXT/25-A", new DateOnly(2020, 1, 3));
 
         sale.Installments.Should().ContainSingle()
-            .Which.DueDate.Should().Be(new DateOnly(2020, 1, 6));
+            .Which.DueDate.Should().Be(dueDate);
         sale.Installments.Single().InstallmentValue.Should().Be(25m);
     }
 

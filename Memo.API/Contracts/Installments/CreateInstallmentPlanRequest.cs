@@ -4,4 +4,5 @@ namespace Memo.API.Contracts.Installments;
 public sealed record CreateInstallmentPlanRequest(
     int InstallmentCount,
     int FirstInstallmentDaysAfterBilling,
-    int InstallmentIntervalDays);
+    int InstallmentIntervalDays,
+    DateOnly? CashDueDate = null);

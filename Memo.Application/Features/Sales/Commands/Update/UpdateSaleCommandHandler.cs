@@ -1,6 +1,7 @@
 using Memo.Application.Common.CQRS;
 using Memo.Domain.Common;
 using Memo.Domain.Entities;
+using Memo.Domain.Enums;
 using Memo.Domain.Exceptions;
 using Memo.Domain.IRepositories;
 using Memo.Application.Features.Sales.Commands;
@@ -58,11 +59,18 @@ internal sealed class UpdateSaleCommandHandler(
             sale.FirstInstallmentDaysAfterBilling;
         int installmentIntervalDays = request.InstallmentIntervalDays ??
             (wantsInstallmentPayment ? sale.InstallmentIntervalDays : 0);
+        DateOnly? cashDueDate = wantsInstallmentPayment || request.TypeSale == TypeSale.FREE_SAMPLE
+            ? null
+            : request.CashDueDate ??
+                sale.CashDueDate ??
+                sale.Invoice?.BillingDate ??
+                DateOnly.FromDateTime(request.SaleDate);
 
         sale.ConfigurePaymentTerms(
             installmentCount,
             firstInstallmentDays,
-            installmentIntervalDays);
+            installmentIntervalDays,
+            cashDueDate);
 
         repository.Update(sale);
         await unitOfWork.SaveChangesAsync(ct);

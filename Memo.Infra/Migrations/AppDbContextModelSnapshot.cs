@@ -268,6 +268,9 @@ namespace Memo.Infra.Migrations
                         .HasPrecision(12, 2)
                         .HasColumnType("numeric(12,2)");
 
+                    b.Property<DateOnly?>("CashDueDate")
+                        .HasColumnType("date");
+
                     b.Property<decimal>("Commission")
                         .HasPrecision(12, 2)
                         .HasColumnType("numeric(12,2)");
