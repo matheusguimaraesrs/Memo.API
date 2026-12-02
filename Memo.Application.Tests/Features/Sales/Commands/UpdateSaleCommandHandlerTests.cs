@@ -60,7 +60,8 @@ public sealed class UpdateSaleCommandHandlerTests
             seller.Id,
             DateTime.UtcNow,
             TypeSale.SALE,
-            [new SaleItemInput(productId, 3)]);
+            [new SaleItemInput(productId, 3)],
+            CashDueDate: DateOnly.FromDateTime(DateTime.UtcNow).AddDays(1));
 
         Guid result = await handler.HandleAsync(command, CancellationToken.None);
 
@@ -88,7 +89,8 @@ public sealed class UpdateSaleCommandHandlerTests
             DateTime.UtcNow,
             TypeSale.SALE,
             [new SaleItemInput(productId, 1)],
-            IsInstallmentPayment: false);
+            IsInstallmentPayment: false,
+            CashDueDate: DateOnly.FromDateTime(DateTime.UtcNow).AddDays(1));
 
         await handler.HandleAsync(command, CancellationToken.None);
 
@@ -115,7 +117,7 @@ public sealed class UpdateSaleCommandHandlerTests
             [new SaleItemInput(productId, 1)],
             IsInstallmentPayment: true,
             InstallmentCount: 3,
-            FirstInstallmentDaysAfterBilling: 0,
+            FirstInstallmentDueDate: DateOnly.FromDateTime(DateTime.UtcNow).AddDays(1),
             InstallmentIntervalDays: 30);
 
         Func<Task> act = async () => await handler.HandleAsync(command, CancellationToken.None);
@@ -156,14 +158,14 @@ public sealed class UpdateSaleCommandHandlerTests
             [new SaleItemInput(productId, 1)],
             IsInstallmentPayment: true,
             InstallmentCount: 2,
-            FirstInstallmentDaysAfterBilling: 7,
+            FirstInstallmentDueDate: DateOnly.FromDateTime(DateTime.UtcNow).AddDays(1),
             InstallmentIntervalDays: 14);
 
         await handler.HandleAsync(command, CancellationToken.None);
 
         sale.Installments.Should().BeEmpty();
         sale.InstallmentCount.Should().Be(2);
-        sale.FirstInstallmentDaysAfterBilling.Should().Be(7);
+        sale.FirstInstallmentDueDate.Should().Be(DateOnly.FromDateTime(DateTime.UtcNow).AddDays(1));
         sale.InstallmentIntervalDays.Should().Be(14);
         await _unitOfWork.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
     }
@@ -207,7 +209,10 @@ public sealed class UpdateSaleCommandHandlerTests
             TypeSale.SALE,
             [new SaleItem(productId, 1, 25m)],
             company.CommissionPercentage);
-        sale.ConfigurePaymentTerms(2, 7, 30);
+        sale.ConfigurePaymentTerms(
+            2,
+            DateOnly.FromDateTime(DateTime.UtcNow).AddDays(1),
+            30);
         return sale;
     }
 }

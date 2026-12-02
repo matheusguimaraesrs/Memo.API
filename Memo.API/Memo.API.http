@@ -22,7 +22,7 @@ Content-Type: application/json
 
 {
   "installmentCount": 3,
-  "firstInstallmentDaysAfterBilling": 7,
+  "firstInstallmentDueDate": "2026-12-10",
   "installmentIntervalDays": 7
 }
 
@@ -32,7 +32,7 @@ Content-Type: application/json
 
 {
   "invoiceNumber": "NF-2026-000123",
-  "billingDate": "2026-12-10"
+  "billingDate": "2026-12-02"
 }
 
 ### Get invoice registered for a sale
@@ -48,7 +48,7 @@ PATCH {{Memo.API_HostAddress}}/api/installments/{{installmentId}}/unpaid
 Accept: application/json
 
 ### Remove an unpaid installment plan
-DELETE {{Memo.API_HostAddress}}/api/installments/sale/{{saleId}}
+DELETE {{Memo.API_HostAddress}}/api/installments/sale/{{saleId}}?cashDueDate=2026-12-03
 
 ### Create a sale order with payment terms
 POST {{Memo.API_HostAddress}}/api/sales
@@ -68,6 +68,6 @@ Content-Type: application/json
   ],
   "isInstallmentPayment": true,
   "installmentCount": 3,
-  "firstInstallmentDaysAfterBilling": 7,
+  "firstInstallmentDueDate": "2026-12-10",
   "installmentIntervalDays": 7
 }

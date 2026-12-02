@@ -45,11 +45,11 @@ internal sealed class CreateSaleCommandHandler(
 
         int installmentCount = request.InstallmentCount ?? 1;
         DateOnly? cashDueDate = request.TypeSale == TypeSale.SALE && installmentCount == 1
-            ? request.CashDueDate ?? DateOnly.FromDateTime(request.SaleDate)
+            ? request.CashDueDate
             : null;
         sale.ConfigurePaymentTerms(
             installmentCount,
-            request.FirstInstallmentDaysAfterBilling ?? 0,
+            request.FirstInstallmentDueDate,
             request.InstallmentIntervalDays ?? 0,
             cashDueDate);
 

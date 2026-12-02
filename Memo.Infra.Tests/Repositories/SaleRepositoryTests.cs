@@ -27,7 +27,10 @@ public sealed class SaleRepositoryTests
         repository.Add(sale);
         await context.SaveChangesAsync(CancellationToken.None);
 
-        sale.ConfigurePaymentTerms(2, 7, 30);
+        sale.ConfigurePaymentTerms(
+            2,
+            DateOnly.FromDateTime(DateTime.UtcNow).AddDays(1),
+            30);
         sale.RegisterInvoice("NF-123", new DateOnly(2020, 12, 3));
         repository.Update(sale);
         context.ChangeTracker.DetectChanges();
@@ -43,7 +46,11 @@ public sealed class SaleRepositoryTests
         loadedSale.Installments.Sum(installment => installment.InstallmentValue)
             .Should().Be(sale.Amount);
 
-        loadedSale.ConfigurePaymentTerms(1, 0, 0);
+        loadedSale.ConfigurePaymentTerms(
+            1,
+            null,
+            0,
+            DateOnly.FromDateTime(DateTime.UtcNow).AddDays(1));
         repository.Update(loadedSale);
         await context.SaveChangesAsync(CancellationToken.None);
 

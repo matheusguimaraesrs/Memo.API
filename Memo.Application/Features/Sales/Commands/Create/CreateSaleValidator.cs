@@ -30,20 +30,37 @@ internal sealed class CreateSaleValidator : AbstractValidator<CreateSaleCommand>
                 null => true
             })
             .WithMessage("O parcelamento deve ter entre 2 e 12 parcelas.");
-        RuleFor(sale => sale.FirstInstallmentDaysAfterBilling)
-            .Must(days => !days.HasValue || days.Value >= 0)
-            .WithMessage("O prazo do primeiro vencimento não pode ser negativo.");
+        RuleFor(sale => sale.FirstInstallmentDueDate)
+            .Must((sale, dueDate) =>
+            {
+                bool isInstallmentPayment = sale.IsInstallmentPayment ??
+                    sale.InstallmentCount.GetValueOrDefault(1) > 1;
+                return sale.TypeSale != TypeSale.SALE ||
+                    (isInstallmentPayment
+                        ? dueDate.HasValue &&
+                            dueDate.Value > DateOnly.FromDateTime(DateTime.UtcNow)
+                        : !dueDate.HasValue);
+            })
+            .WithMessage("A data da primeira parcela deve ser futura.");
         RuleFor(sale => sale.InstallmentIntervalDays)
             .Must(days => !days.HasValue || days.Value >= 0)
             .WithMessage("O intervalo entre parcelas não pode ser negativo.");
         RuleFor(sale => sale.CashDueDate)
-            .Must(date => !date.HasValue || date.Value != default)
-            .WithMessage("A data do pagamento à vista é inválida.");
+            .Must((sale, date) =>
+            {
+                bool isInstallmentPayment = sale.IsInstallmentPayment ??
+                    sale.InstallmentCount.GetValueOrDefault(1) > 1;
+                return sale.TypeSale != TypeSale.SALE ||
+                    isInstallmentPayment ||
+                    (date.HasValue &&
+                        date.Value > DateOnly.FromDateTime(DateTime.UtcNow));
+            })
+            .WithMessage("A data do pagamento à vista deve ser futura.");
         RuleFor(sale => sale.IsInstallmentPayment)
             .Must((sale, isInstallmentPayment) => isInstallmentPayment switch
             {
                 true => sale.InstallmentCount.HasValue &&
-                    sale.FirstInstallmentDaysAfterBilling.HasValue &&
+                    sale.FirstInstallmentDueDate.HasValue &&
                     sale.InstallmentIntervalDays is > 0 &&
                     !sale.CashDueDate.HasValue,
                 false => (sale.InstallmentCount is null or 1) &&
@@ -55,7 +72,7 @@ internal sealed class CreateSaleValidator : AbstractValidator<CreateSaleCommand>
             .Must(sale => sale.InstallmentCount switch
             {
                 null or 1 => sale.InstallmentIntervalDays is null or 0,
-                > 1 => sale.FirstInstallmentDaysAfterBilling.HasValue &&
+                > 1 => sale.FirstInstallmentDueDate.HasValue &&
                     sale.InstallmentIntervalDays is > 0 &&
                     !sale.CashDueDate.HasValue,
                 _ => true

@@ -54,11 +54,12 @@ public sealed class SaleTests
     }
 
     [Fact]
-    public void RegisterInvoice_GeneratesReceivablesFromBillingDateAndPaymentTerms()
+    public void RegisterInvoice_GeneratesReceivablesFromFixedFirstDueDateAndInterval()
     {
         Sale sale = CreateSale(amount: 10m);
-        sale.ConfigurePaymentTerms(3, 0, 7);
-        Invoice invoice = sale.RegisterInvoice("NF-123", new DateOnly(2020, 1, 31));
+        DateOnly firstDueDate = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(1);
+        sale.ConfigurePaymentTerms(3, firstDueDate, 7);
+        Invoice invoice = sale.RegisterInvoice("NF-123", DateOnly.FromDateTime(DateTime.UtcNow));
 
         IReadOnlyCollection<Installment> installments = sale.Installments;
         invoice.InvoiceNumber.Should().Be("NF-123");
@@ -68,7 +69,7 @@ public sealed class SaleTests
             .Should().Equal(3.33m, 3.33m, 3.34m);
         installments.Sum(installment => installment.InstallmentValue).Should().Be(sale.Amount);
         installments.Select(installment => installment.DueDate)
-            .Should().Equal(new DateOnly(2020, 1, 31), new DateOnly(2020, 2, 7), new DateOnly(2020, 2, 14));
+            .Should().Equal(firstDueDate, firstDueDate.AddDays(7), firstDueDate.AddDays(14));
         installments.Should().OnlyContain(installment => installment.SaleId == sale.Id);
     }
 
@@ -76,12 +77,13 @@ public sealed class SaleTests
     public void ConfigurePaymentTerms_DoesNotCreateReceivablesBeforeInvoice()
     {
         Sale sale = CreateSale(amount: 10m);
+        DateOnly firstDueDate = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(1);
 
-        sale.ConfigurePaymentTerms(2, 14, 7);
+        sale.ConfigurePaymentTerms(2, firstDueDate, 7);
 
         sale.Installments.Should().BeEmpty();
         sale.InstallmentCount.Should().Be(2);
-        sale.FirstInstallmentDaysAfterBilling.Should().Be(14);
+        sale.FirstInstallmentDueDate.Should().Be(firstDueDate);
         sale.InstallmentIntervalDays.Should().Be(7);
     }
 
@@ -89,14 +91,27 @@ public sealed class SaleTests
     public void RegisterInvoice_UsesFixedCashDueDateInsteadOfBillingDate()
     {
         Sale sale = CreateSale(amount: 25m);
-        var dueDate = new DateOnly(2020, 1, 6);
-        sale.ConfigurePaymentTerms(1, 0, 0, dueDate);
+        DateOnly today = DateOnly.FromDateTime(DateTime.UtcNow);
+        DateOnly dueDate = today.AddDays(1);
+        sale.ConfigurePaymentTerms(1, null, 0, dueDate);
 
-        sale.RegisterInvoice("EXT/25-A", new DateOnly(2020, 1, 3));
+        sale.RegisterInvoice("EXT/25-A", today);
 
         sale.Installments.Should().ContainSingle()
             .Which.DueDate.Should().Be(dueDate);
         sale.Installments.Single().InstallmentValue.Should().Be(25m);
+    }
+
+    [Fact]
+    public void ConfigurePaymentTerms_RejectsCashDueDateThatIsNotInTheFuture()
+    {
+        Sale sale = CreateSale(amount: 25m);
+        DateOnly today = DateOnly.FromDateTime(DateTime.UtcNow);
+
+        Action action = () => sale.ConfigurePaymentTerms(1, null, 0, today);
+
+        action.Should().Throw<DomainException>()
+            .WithMessage("A data do pagamento à vista deve ser futura.");
     }
 
     [Fact]
@@ -121,7 +136,7 @@ public sealed class SaleTests
     {
         Sale sale = CreateSale(amount: 120m);
 
-        Action action = () => sale.ConfigurePaymentTerms(13, 0, 1);
+        Action action = () => sale.ConfigurePaymentTerms(13, null, 1);
 
         action.Should().Throw<DomainException>()
             .WithMessage("A quantidade de parcelas deve estar entre 1 e 12.");
@@ -131,7 +146,10 @@ public sealed class SaleTests
     public void Update_RejectsAmountChangeWhenInstallmentHasBeenPaid()
     {
         Sale sale = CreateSale(amount: 10m);
-        sale.ConfigurePaymentTerms(2, 0, 7);
+        sale.ConfigurePaymentTerms(
+            2,
+            DateOnly.FromDateTime(DateTime.UtcNow).AddDays(1),
+            7);
         sale.RegisterInvoice("NF-123", new DateOnly(2020, 1, 1));
         Installment installment = sale.Installments.First();
         installment.MarkAsPaid(DateTimeOffset.UtcNow);
@@ -153,12 +171,16 @@ public sealed class SaleTests
     public void RemoveInstallmentPlan_RejectsPaidInstallments()
     {
         Sale sale = CreateSale(amount: 10m);
-        sale.ConfigurePaymentTerms(2, 0, 7);
+        sale.ConfigurePaymentTerms(
+            2,
+            DateOnly.FromDateTime(DateTime.UtcNow).AddDays(1),
+            7);
         sale.RegisterInvoice("NF-123", new DateOnly(2020, 1, 1));
         Installment installment = sale.Installments.First();
         installment.MarkAsPaid(DateTimeOffset.UtcNow);
 
-        Action action = sale.RemoveInstallmentPlan;
+        Action action = () => sale.RemoveInstallmentPlan(
+            DateOnly.FromDateTime(DateTime.UtcNow).AddDays(1));
 
         action.Should().Throw<DomainException>();
         sale.Installments.Should().HaveCount(2);
@@ -168,6 +190,7 @@ public sealed class SaleTests
     public void MarkAsUnpaid_ClearsPaidStatus()
     {
         Sale sale = CreateSale(amount: 10m);
+        ConfigureCashPayment(sale);
         sale.RegisterInvoice("NF-123", new DateOnly(2020, 1, 1));
         Installment installment = sale.Installments.Single();
         installment.MarkAsPaid(DateTimeOffset.UtcNow);
@@ -182,6 +205,7 @@ public sealed class SaleTests
     public void MarkAsUnpaid_RejectsInstallmentThatIsAlreadyUnpaid()
     {
         Sale sale = CreateSale(amount: 10m);
+        ConfigureCashPayment(sale);
         sale.RegisterInvoice("NF-123", new DateOnly(2020, 1, 1));
         Installment installment = sale.Installments.Single();
 
@@ -195,6 +219,7 @@ public sealed class SaleTests
     public void EnsureCanBeDeleted_RejectsSaleWithPaidInstallments()
     {
         Sale sale = CreateSale(amount: 10m);
+        ConfigureCashPayment(sale);
         sale.RegisterInvoice("NF-123", new DateOnly(2020, 1, 1));
         Installment installment = sale.Installments.Single();
         installment.MarkAsPaid(DateTimeOffset.UtcNow);
@@ -212,4 +237,11 @@ public sealed class SaleTests
         TypeSale.SALE,
         [new SaleItem(Guid.NewGuid(), 1, amount)],
         10m);
+
+    private static void ConfigureCashPayment(Sale sale) =>
+        sale.ConfigurePaymentTerms(
+            1,
+            null,
+            0,
+            DateOnly.FromDateTime(DateTime.UtcNow).AddDays(1));
 }

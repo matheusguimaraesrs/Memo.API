@@ -293,10 +293,8 @@ namespace Memo.Infra.Migrations
                     b.Property<string>("DeletedBy")
                         .HasColumnType("text");
 
-                    b.Property<int>("FirstInstallmentDaysAfterBilling")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("integer")
-                        .HasDefaultValue(0);
+                    b.Property<DateOnly?>("FirstInstallmentDueDate")
+                        .HasColumnType("date");
 
                     b.Property<int>("InstallmentCount")
                         .ValueGeneratedOnAdd()

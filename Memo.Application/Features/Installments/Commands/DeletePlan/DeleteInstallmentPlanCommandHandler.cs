@@ -16,7 +16,7 @@ internal sealed class DeleteInstallmentPlanCommandHandler(
         if (sale is null)
             throw new EntityNotFoundException<Sale>();
 
-        sale.RemoveInstallmentPlan();
+        sale.RemoveInstallmentPlan(request.CashDueDate);
         saleRepository.Update(sale);
         await unitOfWork.SaveChangesAsync(ct);
         return sale.Id;

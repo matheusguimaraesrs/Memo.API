@@ -24,6 +24,11 @@ public sealed class UnmarkInstallmentPaidCommandHandlerTests
             TypeSale.SALE,
             [new SaleItem(Guid.NewGuid(), 1, 25m)],
             10m);
+        sale.ConfigurePaymentTerms(
+            1,
+            null,
+            0,
+            DateOnly.FromDateTime(DateTime.UtcNow).AddDays(1));
         sale.RegisterInvoice("NF-123", new DateOnly(2020, 12, 10));
         Installment installment = sale.Installments.Single();
         installment.MarkAsPaid(DateTimeOffset.UtcNow);

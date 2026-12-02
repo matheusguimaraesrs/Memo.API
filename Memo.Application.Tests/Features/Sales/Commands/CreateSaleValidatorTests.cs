@@ -1,6 +1,7 @@
 using FluentAssertions;
 using Memo.Application.Features.Sales.Commands;
 using Memo.Application.Features.Sales.Commands.Create;
+using Memo.Application.Features.Sales.Commands.Update;
 using Memo.Domain.Enums;
 
 namespace Memo.Application.Tests.Features.Sales.Commands;
@@ -91,7 +92,6 @@ public sealed class CreateSaleValidatorTests
             [new SaleItemInput(Guid.NewGuid(), 1)],
             IsInstallmentPayment: true,
             InstallmentCount: 13,
-            FirstInstallmentDaysAfterBilling: 0,
             InstallmentIntervalDays: 30);
 
         var result = new CreateSaleValidator().Validate(command);
@@ -99,5 +99,87 @@ public sealed class CreateSaleValidatorTests
         result.Errors.Should().Contain(error =>
             error.PropertyName == nameof(CreateSaleCommand.InstallmentCount) &&
             error.ErrorMessage == "A quantidade de parcelas deve estar entre 1 e 12.");
+    }
+
+    [Fact]
+    public void Validate_CashPaymentWithTodayDueDate_ReturnsValidationError()
+    {
+        var command = new CreateSaleCommand(
+            Guid.NewGuid(),
+            Guid.NewGuid(),
+            Guid.NewGuid(),
+            DateTime.UtcNow,
+            TypeSale.SALE,
+            [new SaleItemInput(Guid.NewGuid(), 1)],
+            IsInstallmentPayment: false,
+            CashDueDate: DateOnly.FromDateTime(DateTime.UtcNow));
+
+        var result = new CreateSaleValidator().Validate(command);
+
+        result.Errors.Should().Contain(error =>
+            error.PropertyName == nameof(CreateSaleCommand.CashDueDate) &&
+            error.ErrorMessage == "A data do pagamento à vista deve ser futura.");
+    }
+
+    [Fact]
+    public void Validate_CashPaymentWithFutureDueDate_IsValid()
+    {
+        DateOnly tomorrow = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(1);
+        var command = new CreateSaleCommand(
+            Guid.NewGuid(),
+            Guid.NewGuid(),
+            Guid.NewGuid(),
+            DateTime.UtcNow,
+            TypeSale.SALE,
+            [new SaleItemInput(Guid.NewGuid(), 1)],
+            IsInstallmentPayment: false,
+            CashDueDate: tomorrow);
+
+        var result = new CreateSaleValidator().Validate(command);
+
+        result.IsValid.Should().BeTrue();
+    }
+
+    [Fact]
+    public void Validate_UpdateCashPaymentWithTodayDueDate_ReturnsValidationError()
+    {
+        var command = new UpdateSaleCommand(
+            Guid.NewGuid(),
+            Guid.NewGuid(),
+            Guid.NewGuid(),
+            Guid.NewGuid(),
+            DateTime.UtcNow,
+            TypeSale.SALE,
+            [new SaleItemInput(Guid.NewGuid(), 1)],
+            IsInstallmentPayment: false,
+            CashDueDate: DateOnly.FromDateTime(DateTime.UtcNow));
+
+        var result = new UpdateSaleValidator().Validate(command);
+
+        result.Errors.Should().Contain(error =>
+            error.PropertyName == nameof(UpdateSaleCommand.CashDueDate) &&
+            error.ErrorMessage == "A data do pagamento à vista deve ser futura.");
+    }
+
+    [Fact]
+    public void Validate_InstallmentPaymentWithTodayFirstDueDate_ReturnsValidationError()
+    {
+        var command = new CreateSaleCommand(
+            Guid.NewGuid(),
+            Guid.NewGuid(),
+            Guid.NewGuid(),
+            DateTime.UtcNow,
+            TypeSale.SALE,
+            [new SaleItemInput(Guid.NewGuid(), 1)],
+            IsInstallmentPayment: true,
+            InstallmentCount: 2,
+            FirstInstallmentDueDate: DateOnly.FromDateTime(DateTime.UtcNow),
+            InstallmentIntervalDays: 30);
+
+        var result = new CreateSaleValidator().Validate(command);
+
+        result.Errors.Should().Contain(error =>
+            error.PropertyName == nameof(CreateSaleCommand.FirstInstallmentDueDate) &&
+            error.ErrorMessage == "A data da primeira parcela deve ser futura.");
     }
 }

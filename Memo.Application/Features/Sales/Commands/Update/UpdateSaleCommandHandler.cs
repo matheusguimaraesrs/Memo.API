@@ -55,20 +55,18 @@ internal sealed class UpdateSaleCommandHandler(
                 : sale.InstallmentCount > 1);
         int installmentCount = request.InstallmentCount ??
             (wantsInstallmentPayment ? sale.InstallmentCount : 1);
-        int firstInstallmentDays = request.FirstInstallmentDaysAfterBilling ??
-            sale.FirstInstallmentDaysAfterBilling;
+        DateOnly? firstInstallmentDueDate = wantsInstallmentPayment
+            ? request.FirstInstallmentDueDate ?? sale.FirstInstallmentDueDate
+            : null;
         int installmentIntervalDays = request.InstallmentIntervalDays ??
             (wantsInstallmentPayment ? sale.InstallmentIntervalDays : 0);
         DateOnly? cashDueDate = wantsInstallmentPayment || request.TypeSale == TypeSale.FREE_SAMPLE
             ? null
-            : request.CashDueDate ??
-                sale.CashDueDate ??
-                sale.Invoice?.BillingDate ??
-                DateOnly.FromDateTime(request.SaleDate);
+            : request.CashDueDate ?? sale.CashDueDate;
 
         sale.ConfigurePaymentTerms(
             installmentCount,
-            firstInstallmentDays,
+            firstInstallmentDueDate,
             installmentIntervalDays,
             cashDueDate);
 

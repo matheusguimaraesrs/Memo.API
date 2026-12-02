@@ -13,7 +13,7 @@ public sealed record SaleResponse(
     decimal Amount,
     decimal Commission,
     int InstallmentCount,
-    int FirstInstallmentDaysAfterBilling,
+    DateOnly? FirstInstallmentDueDate,
     int InstallmentIntervalDays,
     DateOnly? CashDueDate,
     InvoiceResponse? Invoice);

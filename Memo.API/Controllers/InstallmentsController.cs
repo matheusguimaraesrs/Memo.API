@@ -33,7 +33,7 @@ public sealed class InstallmentsController(IMediator mediator) : ControllerBase
         var command = new CreateInstallmentPlanCommand(
             saleId,
             request.InstallmentCount,
-            request.FirstInstallmentDaysAfterBilling,
+            request.FirstInstallmentDueDate,
             request.InstallmentIntervalDays,
             request.CashDueDate);
         var result = await mediator.SendAsync(command, ct);
@@ -42,10 +42,13 @@ public sealed class InstallmentsController(IMediator mediator) : ControllerBase
 
     [HttpDelete("sale/{saleId:guid}")]
     [EndpointSummary("Remover plano de parcelas")]
-    [EndpointDescription("Remove o plano quando nenhuma parcela foi paga.")]
-    public async Task<IActionResult> DeletePlan(Guid saleId, CancellationToken ct = default)
+    [EndpointDescription("Remove o plano quando nenhuma parcela foi paga e define uma data futura para pagamento à vista.")]
+    public async Task<IActionResult> DeletePlan(
+        Guid saleId,
+        [FromQuery] DateOnly cashDueDate,
+        CancellationToken ct = default)
     {
-        await mediator.SendAsync(new DeleteInstallmentPlanCommand(saleId), ct);
+        await mediator.SendAsync(new DeleteInstallmentPlanCommand(saleId, cashDueDate), ct);
         return NoContent();
     }
 

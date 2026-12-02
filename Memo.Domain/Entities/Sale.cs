@@ -17,7 +17,7 @@ public sealed class Sale : AuditableEntity
     public decimal Amount { get; private set; }
     public decimal Commission { get; private set; }
     public int InstallmentCount { get; private set; } = 1;
-    public int FirstInstallmentDaysAfterBilling { get; private set; }
+    public DateOnly? FirstInstallmentDueDate { get; private set; }
     public int InstallmentIntervalDays { get; private set; }
     public DateOnly? CashDueDate { get; private set; }
     public Invoice? Invoice { get; private set; }
@@ -63,8 +63,12 @@ public sealed class Sale : AuditableEntity
         if (typeSale == TypeSale.FREE_SAMPLE && Invoice is not null)
             throw new DomainException("Não é possível alterar para amostra grátis uma venda já faturada.");
         if (amountChanged && Invoice is not null)
-            EnsureScheduleValid(Invoice.BillingDate, InstallmentCount,
-                FirstInstallmentDaysAfterBilling, InstallmentIntervalDays, CashDueDate, updatedAmount);
+            EnsureScheduleValid(
+                InstallmentCount,
+                FirstInstallmentDueDate,
+                InstallmentIntervalDays,
+                CashDueDate,
+                updatedAmount);
 
         CustomerId = customerId;
         CompanyId = companyId;
@@ -84,37 +88,59 @@ public sealed class Sale : AuditableEntity
 
     public void ConfigurePaymentTerms(
         int installmentCount,
-        int firstInstallmentDaysAfterBilling,
+        DateOnly? firstInstallmentDueDate,
         int installmentIntervalDays,
         DateOnly? cashDueDate = null)
     {
         if (installmentCount is < 1 or > 12)
             throw new DomainException("A quantidade de parcelas deve estar entre 1 e 12.");
-        if (firstInstallmentDaysAfterBilling < 0)
-            throw new DomainException("O prazo do primeiro vencimento não pode ser negativo.");
         if (installmentCount == 1 && installmentIntervalDays != 0)
             throw new DomainException("O intervalo deve ser zero para pagamento à vista.");
         if (installmentCount > 1 && installmentIntervalDays <= 0)
             throw new DomainException("O intervalo entre parcelas deve ser maior que zero.");
+        if (installmentCount == 1 && firstInstallmentDueDate.HasValue)
+            throw new DomainException("A data da primeira parcela só deve ser informada para parcelamento.");
+        if (installmentCount > 1 && !firstInstallmentDueDate.HasValue)
+            throw new DomainException("A data da primeira parcela é obrigatória.");
+        if (firstInstallmentDueDate.HasValue && firstInstallmentDueDate.Value == default)
+            throw new DomainException("A data da primeira parcela é inválida.");
+        if (firstInstallmentDueDate is DateOnly firstDueDate &&
+            firstDueDate <= DateOnly.FromDateTime(DateTime.UtcNow))
+        {
+            throw new DomainException("A data da primeira parcela deve ser futura.");
+        }
         if (installmentCount > 1 && cashDueDate.HasValue)
             throw new DomainException("A data do pagamento à vista não pode ser informada para um parcelamento.");
         if (cashDueDate.HasValue && cashDueDate.Value == default)
             throw new DomainException("A data do pagamento à vista é inválida.");
+        if (TypeSale == TypeSale.SALE && installmentCount == 1 && !cashDueDate.HasValue)
+            throw new DomainException("A data do pagamento à vista é obrigatória.");
         if (TypeSale == TypeSale.FREE_SAMPLE && installmentCount > 1)
             throw new DomainException("Não é possível parcelar uma amostra grátis.");
 
         bool termsChanged = InstallmentCount != installmentCount ||
-            FirstInstallmentDaysAfterBilling != firstInstallmentDaysAfterBilling ||
+            FirstInstallmentDueDate != firstInstallmentDueDate ||
             InstallmentIntervalDays != installmentIntervalDays ||
             CashDueDate != cashDueDate;
+        if (TypeSale == TypeSale.SALE &&
+            installmentCount == 1 &&
+            cashDueDate is DateOnly cashDate &&
+            cashDate <= DateOnly.FromDateTime(DateTime.UtcNow))
+        {
+            throw new DomainException("A data do pagamento à vista deve ser futura.");
+        }
         if (termsChanged && _installments.Any(installment => installment.IsPaid))
             throw new DomainException("Não é possível alterar a forma de pagamento com parcelas pagas.");
         if (Invoice is not null)
-            EnsureScheduleValid(Invoice.BillingDate, installmentCount,
-                firstInstallmentDaysAfterBilling, installmentIntervalDays, cashDueDate, Amount);
+            EnsureScheduleValid(
+                installmentCount,
+                firstInstallmentDueDate,
+                installmentIntervalDays,
+                cashDueDate,
+                Amount);
 
         InstallmentCount = installmentCount;
-        FirstInstallmentDaysAfterBilling = firstInstallmentDaysAfterBilling;
+        FirstInstallmentDueDate = installmentCount > 1 ? firstInstallmentDueDate : null;
         InstallmentIntervalDays = installmentIntervalDays;
         CashDueDate = installmentCount == 1 ? cashDueDate : null;
 
@@ -139,8 +165,27 @@ public sealed class Sale : AuditableEntity
             throw new DomainException("A data de faturamento é obrigatória e não pode ser futura.");
         bool hasHistoricalInstallments = _installments.Count > 0;
         if (!hasHistoricalInstallments)
-            EnsureScheduleValid(billingDate, InstallmentCount,
-                FirstInstallmentDaysAfterBilling, InstallmentIntervalDays, CashDueDate, Amount);
+        {
+            if (InstallmentCount > 1 &&
+                (!FirstInstallmentDueDate.HasValue ||
+                    FirstInstallmentDueDate.Value <= DateOnly.FromDateTime(DateTime.UtcNow)))
+            {
+                throw new DomainException("A data da primeira parcela deve ser futura.");
+            }
+            if (InstallmentCount == 1 &&
+                TypeSale == TypeSale.SALE &&
+                (!CashDueDate.HasValue ||
+                    CashDueDate.Value <= DateOnly.FromDateTime(DateTime.UtcNow)))
+            {
+                throw new DomainException("A data do pagamento à vista deve ser futura.");
+            }
+            EnsureScheduleValid(
+                InstallmentCount,
+                FirstInstallmentDueDate,
+                InstallmentIntervalDays,
+                CashDueDate,
+                Amount);
+        }
 
         Invoice = new Invoice(Id, invoiceNumber.Trim(), billingDate);
         if (!hasHistoricalInstallments)
@@ -148,9 +193,9 @@ public sealed class Sale : AuditableEntity
         return Invoice;
     }
 
-    public void RemoveInstallmentPlan()
+    public void RemoveInstallmentPlan(DateOnly cashDueDate)
     {
-        ConfigurePaymentTerms(1, 0, 0);
+        ConfigurePaymentTerms(1, null, 0, cashDueDate);
     }
 
     public void EnsureCanBeDeleted()
@@ -204,8 +249,12 @@ public sealed class Sale : AuditableEntity
     {
         if (Invoice is null)
             return;
-        EnsureScheduleValid(Invoice.BillingDate, InstallmentCount,
-            FirstInstallmentDaysAfterBilling, InstallmentIntervalDays, CashDueDate, Amount);
+        EnsureScheduleValid(
+            InstallmentCount,
+            FirstInstallmentDueDate,
+            InstallmentIntervalDays,
+            CashDueDate,
+            Amount);
 
         _installments.Clear();
         decimal regularValue = decimal.Floor(Amount / InstallmentCount * 100m) / 100m;
@@ -214,10 +263,10 @@ public sealed class Sale : AuditableEntity
             decimal value = index == InstallmentCount - 1
                 ? Amount - regularValue * (InstallmentCount - 1)
                 : regularValue;
-            int dueOffset = FirstInstallmentDaysAfterBilling + InstallmentIntervalDays * index;
             DateOnly dueDate = InstallmentCount == 1
                 ? CashDueDate ?? Invoice.BillingDate
-                : Invoice.BillingDate.AddDays(dueOffset);
+                : FirstInstallmentDueDate!.Value.AddDays(
+                    (int)((long)InstallmentIntervalDays * index));
             var installment = new Installment(
                 index + 1,
                 dueDate,
@@ -228,9 +277,8 @@ public sealed class Sale : AuditableEntity
     }
 
     private static void EnsureScheduleValid(
-        DateOnly billingDate,
         int installmentCount,
-        int firstInstallmentDaysAfterBilling,
+        DateOnly? firstInstallmentDueDate,
         int installmentIntervalDays,
         DateOnly? cashDueDate,
         decimal amount)
@@ -242,9 +290,10 @@ public sealed class Sale : AuditableEntity
 
         if (installmentCount > 1)
         {
-            long lastDueOffset = firstInstallmentDaysAfterBilling +
-                (long)installmentIntervalDays * (installmentCount - 1);
-            if (lastDueOffset > DateOnly.MaxValue.DayNumber - billingDate.DayNumber)
+            if (!firstInstallmentDueDate.HasValue)
+                throw new DomainException("A data da primeira parcela é obrigatória.");
+            long lastDueOffset = (long)installmentIntervalDays * (installmentCount - 1);
+            if (lastDueOffset > DateOnly.MaxValue.DayNumber - firstInstallmentDueDate.Value.DayNumber)
                 throw new DomainException("Os prazos de pagamento excedem o limite de data permitido.");
         }
 

@@ -58,7 +58,7 @@ public sealed class SalesControllerTests
             100m,
             10m,
             1,
-            0,
+            null,
             0,
             null,
             null);

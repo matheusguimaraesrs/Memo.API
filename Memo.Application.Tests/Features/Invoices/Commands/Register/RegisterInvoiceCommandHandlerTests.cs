@@ -24,7 +24,8 @@ public sealed class RegisterInvoiceCommandHandlerTests
             TypeSale.SALE,
             [new SaleItem(Guid.NewGuid(), 1, 10m)],
             10m);
-        sale.ConfigurePaymentTerms(3, 14, 7);
+        DateOnly firstDueDate = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(1);
+        sale.ConfigurePaymentTerms(3, firstDueDate, 7);
         _saleRepository.GetByIdAsync(sale.Id, Arg.Any<CancellationToken>()).Returns(sale);
         _saleRepository.Update(Arg.Any<Sale>()).Returns(call => call.Arg<Sale>());
 
@@ -40,9 +41,9 @@ public sealed class RegisterInvoiceCommandHandlerTests
         result.SaleId.Should().Be(sale.Id);
         sale.Installments.Select(installment => installment.DueDate)
             .Should().Equal(
-                new DateOnly(2020, 12, 15),
-                new DateOnly(2020, 12, 22),
-                new DateOnly(2020, 12, 29));
+                firstDueDate,
+                firstDueDate.AddDays(7),
+                firstDueDate.AddDays(14));
         sale.Installments.Sum(installment => installment.InstallmentValue).Should().Be(sale.Amount);
         await _unitOfWork.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
     }

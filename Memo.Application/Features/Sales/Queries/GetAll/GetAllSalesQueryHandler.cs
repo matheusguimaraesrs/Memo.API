@@ -34,7 +34,7 @@ internal sealed class GetAllSalesQueryHandler(ISaleRepository repository)
         sale.Amount,
         sale.Commission,
         sale.InstallmentCount,
-        sale.FirstInstallmentDaysAfterBilling,
+        sale.FirstInstallmentDueDate,
         sale.InstallmentIntervalDays,
         sale.CashDueDate,
         sale.Invoice is null
