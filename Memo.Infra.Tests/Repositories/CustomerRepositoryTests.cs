@@ -70,9 +70,9 @@ public sealed class CustomerRepositoryTests
     {
         await using var context = DbContextFactory.Create();
         var repository = CreateRepository(context);
-        repository.Add(CreateCustomer("first"));
-        repository.Add(CreateCustomer("second"));
-        repository.Add(CreateCustomer("third"));
+        repository.Add(CreateCustomer("Zebra"));
+        repository.Add(CreateCustomer("alpha"));
+        repository.Add(CreateCustomer("Beta"));
         await context.SaveChangesAsync(CancellationToken.None);
 
         var result = await repository.GetPagedAsync(1, 20, CancellationToken.None);
@@ -82,6 +82,7 @@ public sealed class CustomerRepositoryTests
         result.PageSize.Should().Be(20);
         result.TotalItems.Should().Be(3);
         result.TotalPages.Should().Be(1);
+        result.Items.Select(customer => customer.Name).Should().Equal("alpha", "Beta", "Zebra");
     }
 
     [Fact]

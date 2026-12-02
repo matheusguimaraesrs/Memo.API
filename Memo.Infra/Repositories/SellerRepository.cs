@@ -13,7 +13,7 @@ internal sealed class SellerRepository(AppDbContext context, IPaginationService 
     {
         IQueryable<Seller> query = context.Sellers
             .AsNoTracking()
-            .OrderBy(seller => seller.CreatedAt)
+            .OrderBy(seller => seller.Name.ToLower())
             .ThenBy(seller => seller.Id);
 
         return await pagination.PaginateAsync(query, page, pageSize, ct);
