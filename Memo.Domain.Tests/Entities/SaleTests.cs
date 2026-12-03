@@ -111,6 +111,69 @@ public sealed class SaleTests
     }
 
     [Fact]
+    public void IsOverdue_OnlyIncludesUnpaidInstallmentsPastTheirDueDate()
+    {
+        DateOnly today = DateOnly.FromDateTime(DateTime.UtcNow);
+        DateOnly billingDate = today.AddDays(-2);
+        Sale sale = new(
+            Guid.NewGuid(),
+            Guid.NewGuid(),
+            Guid.NewGuid(),
+            billingDate.ToDateTime(new TimeOnly(12, 0)),
+            TypeSale.SALE,
+            [new SaleItem(Guid.NewGuid(), 1, 10m)],
+            10m);
+        sale.ConfigurePaymentTerms(2, billingDate, 1, minimumPaymentDate: billingDate);
+        sale.RegisterInvoice("NF-123", billingDate);
+        Installment[] installments = sale.Installments.ToArray();
+
+        sale.IsOverdue.Should().BeTrue();
+        installments[0].MarkAsPaid(DateTimeOffset.UtcNow);
+        sale.IsPartiallyPaid.Should().BeTrue();
+        sale.IsOverdue.Should().BeTrue();
+
+        installments[1].MarkAsPaid(DateTimeOffset.UtcNow);
+
+        sale.IsPaid.Should().BeTrue();
+        sale.IsOverdue.Should().BeFalse();
+    }
+
+    [Fact]
+    public void IsOverdue_ClearsWhenOverdueInstallmentIsPaidAndRemainingAreNotOverdue()
+    {
+        DateOnly today = DateOnly.FromDateTime(DateTime.UtcNow);
+        DateOnly billingDate = today.AddDays(-2);
+        Sale sale = new(
+            Guid.NewGuid(),
+            Guid.NewGuid(),
+            Guid.NewGuid(),
+            billingDate.ToDateTime(new TimeOnly(12, 0)),
+            TypeSale.SALE,
+            [new SaleItem(Guid.NewGuid(), 1, 10m)],
+            10m);
+        sale.ConfigurePaymentTerms(2, billingDate, 3, minimumPaymentDate: billingDate);
+        sale.RegisterInvoice("NF-123", billingDate);
+        Installment[] installments = sale.Installments.ToArray();
+
+        sale.IsOverdue.Should().BeTrue();
+        installments[0].MarkAsPaid(DateTimeOffset.UtcNow);
+
+        sale.IsPartiallyPaid.Should().BeTrue();
+        sale.IsOverdue.Should().BeFalse();
+    }
+
+    [Fact]
+    public void IsOverdue_IsFalseOnTheDueDate()
+    {
+        DateOnly today = DateOnly.FromDateTime(DateTime.UtcNow);
+        Sale sale = CreateSale(amount: 10m);
+        sale.ConfigurePaymentTerms(1, null, 0, today, today);
+        sale.RegisterInvoice("NF-123", today);
+
+        sale.IsOverdue.Should().BeFalse();
+    }
+
+    [Fact]
     public void RegisterInvoice_UsesFixedCashDueDateInsteadOfBillingDate()
     {
         Sale sale = CreateSale(amount: 25m);
@@ -126,15 +189,58 @@ public sealed class SaleTests
     }
 
     [Fact]
-    public void ConfigurePaymentTerms_RejectsCashDueDateThatIsNotInTheFuture()
+    public void ConfigurePaymentTerms_AllowsCashDueDateOnSaleDate()
     {
         Sale sale = CreateSale(amount: 25m);
         DateOnly today = DateOnly.FromDateTime(DateTime.UtcNow);
 
         Action action = () => sale.ConfigurePaymentTerms(1, null, 0, today);
 
+        action.Should().NotThrow();
+        sale.CashDueDate.Should().Be(today);
+    }
+
+    [Fact]
+    public void ConfigurePaymentTerms_RejectsCashDueDateBeforeSaleDate()
+    {
+        Sale sale = new(
+            Guid.NewGuid(),
+            Guid.NewGuid(),
+            Guid.NewGuid(),
+            DateTime.UtcNow,
+            TypeSale.SALE,
+            [new SaleItem(Guid.NewGuid(), 1, 25m)],
+            10m);
+
+        Action action = () => sale.ConfigurePaymentTerms(
+            1,
+            null,
+            0,
+            DateOnly.FromDateTime(DateTime.UtcNow).AddDays(-1));
+
         action.Should().Throw<DomainException>()
-            .WithMessage("A data do pagamento à vista deve ser futura.");
+            .WithMessage("A data do pagamento não pode ser anterior à data de faturamento.");
+    }
+
+    [Fact]
+    public void RegisterInvoice_AllowsDueDateAfterHistoricalBillingDate()
+    {
+        DateOnly billingDate = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(-10);
+        Sale sale = new(
+            Guid.NewGuid(),
+            Guid.NewGuid(),
+            Guid.NewGuid(),
+            billingDate.ToDateTime(new TimeOnly(12, 0)),
+            TypeSale.SALE,
+            [new SaleItem(Guid.NewGuid(), 1, 25m)],
+            10m);
+        DateOnly dueDate = billingDate.AddDays(1);
+        sale.ConfigurePaymentTerms(1, null, 0, dueDate, billingDate);
+
+        sale.RegisterInvoice("NF-123", billingDate);
+
+        sale.Installments.Should().ContainSingle()
+            .Which.DueDate.Should().Be(dueDate);
     }
 
     [Fact]

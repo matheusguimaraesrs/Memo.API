@@ -50,10 +50,11 @@ internal sealed class CreateSaleValidator : AbstractValidator<CreateSaleCommand>
                 return sale.TypeSale != TypeSale.SALE ||
                     (isInstallmentPayment
                         ? dueDate.HasValue &&
-                            dueDate.Value > DateOnly.FromDateTime(DateTime.UtcNow)
+                            sale.BillingDate.HasValue &&
+                            dueDate.Value >= sale.BillingDate.Value
                         : !dueDate.HasValue);
             })
-            .WithMessage("A data da primeira parcela deve ser futura.");
+            .WithMessage("A data da primeira parcela não pode ser anterior à data de faturamento.");
         RuleFor(sale => sale.InstallmentIntervalDays)
             .Must(days => !days.HasValue || days.Value >= 0)
             .WithMessage("O intervalo entre parcelas não pode ser negativo.");
@@ -65,9 +66,10 @@ internal sealed class CreateSaleValidator : AbstractValidator<CreateSaleCommand>
                 return sale.TypeSale != TypeSale.SALE ||
                     isInstallmentPayment ||
                     (date.HasValue &&
-                        date.Value > DateOnly.FromDateTime(DateTime.UtcNow));
+                        sale.BillingDate.HasValue &&
+                        date.Value >= sale.BillingDate.Value);
             })
-            .WithMessage("A data do pagamento à vista deve ser futura.");
+            .WithMessage("A data do pagamento não pode ser anterior à data de faturamento.");
         RuleFor(sale => sale.IsInstallmentPayment)
             .Must((sale, isInstallmentPayment) => isInstallmentPayment switch
             {

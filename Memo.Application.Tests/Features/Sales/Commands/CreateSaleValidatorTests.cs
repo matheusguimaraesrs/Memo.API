@@ -131,8 +131,9 @@ public sealed class CreateSaleValidatorTests
     }
 
     [Fact]
-    public void Validate_CashPaymentWithTodayDueDate_ReturnsValidationError()
+    public void Validate_CashPaymentBeforeBillingDate_ReturnsValidationError()
     {
+        DateOnly billingDate = DateOnly.FromDateTime(DateTime.UtcNow);
         var command = new CreateSaleCommand(
             Guid.NewGuid(),
             Guid.NewGuid(),
@@ -141,21 +142,21 @@ public sealed class CreateSaleValidatorTests
             TypeSale.SALE,
             [new SaleItemInput(Guid.NewGuid(), 1)],
             IsInstallmentPayment: false,
-            CashDueDate: DateOnly.FromDateTime(DateTime.UtcNow),
+            CashDueDate: billingDate.AddDays(-1),
             InvoiceNumber: "NF-123",
-            BillingDate: DateOnly.FromDateTime(DateTime.UtcNow));
+            BillingDate: billingDate);
 
         var result = new CreateSaleValidator().Validate(command);
 
         result.Errors.Should().Contain(error =>
             error.PropertyName == nameof(CreateSaleCommand.CashDueDate) &&
-            error.ErrorMessage == "A data do pagamento à vista deve ser futura.");
+            error.ErrorMessage == "A data do pagamento não pode ser anterior à data de faturamento.");
     }
 
     [Fact]
-    public void Validate_CashPaymentWithFutureDueDate_IsValid()
+    public void Validate_CashPaymentOnBillingDate_IsValid()
     {
-        DateOnly tomorrow = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(1);
+        DateOnly billingDate = DateOnly.FromDateTime(DateTime.UtcNow);
         var command = new CreateSaleCommand(
             Guid.NewGuid(),
             Guid.NewGuid(),
@@ -164,9 +165,9 @@ public sealed class CreateSaleValidatorTests
             TypeSale.SALE,
             [new SaleItemInput(Guid.NewGuid(), 1)],
             IsInstallmentPayment: false,
-            CashDueDate: tomorrow,
+            CashDueDate: billingDate,
             InvoiceNumber: "NF-123",
-            BillingDate: DateOnly.FromDateTime(DateTime.UtcNow));
+            BillingDate: billingDate);
 
         var result = new CreateSaleValidator().Validate(command);
 
@@ -174,8 +175,9 @@ public sealed class CreateSaleValidatorTests
     }
 
     [Fact]
-    public void Validate_UpdateCashPaymentWithTodayDueDate_ReturnsValidationError()
+    public void Validate_UpdateCashPaymentBeforeBillingDate_ReturnsValidationError()
     {
+        DateOnly billingDate = DateOnly.FromDateTime(DateTime.UtcNow);
         var command = new UpdateSaleCommand(
             Guid.NewGuid(),
             Guid.NewGuid(),
@@ -185,15 +187,15 @@ public sealed class CreateSaleValidatorTests
             TypeSale.SALE,
             [new SaleItemInput(Guid.NewGuid(), 1)],
             IsInstallmentPayment: false,
-            CashDueDate: DateOnly.FromDateTime(DateTime.UtcNow),
+            CashDueDate: billingDate.AddDays(-1),
             InvoiceNumber: "NF-123",
-            BillingDate: DateOnly.FromDateTime(DateTime.UtcNow));
+            BillingDate: billingDate);
 
         var result = new UpdateSaleValidator().Validate(command);
 
         result.Errors.Should().Contain(error =>
             error.PropertyName == nameof(UpdateSaleCommand.CashDueDate) &&
-            error.ErrorMessage == "A data do pagamento à vista deve ser futura.");
+            error.ErrorMessage == "A data do pagamento não pode ser anterior à data de faturamento.");
     }
 
     [Fact]
@@ -219,8 +221,9 @@ public sealed class CreateSaleValidatorTests
     }
 
     [Fact]
-    public void Validate_InstallmentPaymentWithTodayFirstDueDate_ReturnsValidationError()
+    public void Validate_InstallmentPaymentOnBillingDate_IsValid()
     {
+        DateOnly billingDate = DateOnly.FromDateTime(DateTime.UtcNow);
         var command = new CreateSaleCommand(
             Guid.NewGuid(),
             Guid.NewGuid(),
@@ -230,15 +233,13 @@ public sealed class CreateSaleValidatorTests
             [new SaleItemInput(Guid.NewGuid(), 1)],
             IsInstallmentPayment: true,
             InstallmentCount: 2,
-            FirstInstallmentDueDate: DateOnly.FromDateTime(DateTime.UtcNow),
+            FirstInstallmentDueDate: billingDate,
             InstallmentIntervalDays: 30,
             InvoiceNumber: "NF-123",
-            BillingDate: DateOnly.FromDateTime(DateTime.UtcNow));
+            BillingDate: billingDate);
 
         var result = new CreateSaleValidator().Validate(command);
 
-        result.Errors.Should().Contain(error =>
-            error.PropertyName == nameof(CreateSaleCommand.FirstInstallmentDueDate) &&
-            error.ErrorMessage == "A data da primeira parcela deve ser futura.");
+        result.IsValid.Should().BeTrue();
     }
 }

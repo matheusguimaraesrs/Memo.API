@@ -24,7 +24,8 @@ internal sealed class CreateInstallmentPlanCommandHandler(
             request.InstallmentCount,
             request.FirstInstallmentDueDate,
             request.InstallmentIntervalDays,
-            request.CashDueDate);
+            request.CashDueDate,
+            sale.Invoice?.BillingDate);
         saleRepository.Update(sale);
         await unitOfWork.SaveChangesAsync(ct);
 

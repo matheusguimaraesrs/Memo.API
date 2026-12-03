@@ -51,7 +51,8 @@ internal sealed class CreateSaleCommandHandler(
             installmentCount,
             request.FirstInstallmentDueDate,
             request.InstallmentIntervalDays ?? 0,
-            cashDueDate);
+            cashDueDate,
+            request.BillingDate);
         if (request.TypeSale == TypeSale.SALE)
         {
             sale.RegisterInvoice(

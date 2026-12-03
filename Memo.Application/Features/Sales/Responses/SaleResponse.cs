@@ -17,5 +17,6 @@ public sealed record SaleResponse(
     int InstallmentIntervalDays,
     DateOnly? CashDueDate,
     InvoiceResponse? Invoice,
+    bool IsOverdue,
     bool IsPartiallyPaid,
     bool IsPaid);

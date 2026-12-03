@@ -26,6 +26,8 @@ public sealed class Sale : AuditableEntity
     public bool IsPartiallyPaid =>
         _installments.Any(installment => installment.IsPaid) &&
         _installments.Any(installment => !installment.IsPaid);
+    public bool IsOverdue => _installments.Any(installment =>
+        !installment.IsPaid && installment.DueDate < DateOnly.FromDateTime(DateTime.UtcNow));
     public bool IsPaid => _installments.Count > 0 && _installments.All(installment => installment.IsPaid);
 
     private Sale() { }
@@ -94,7 +96,8 @@ public sealed class Sale : AuditableEntity
         int installmentCount,
         DateOnly? firstInstallmentDueDate,
         int installmentIntervalDays,
-        DateOnly? cashDueDate = null)
+        DateOnly? cashDueDate = null,
+        DateOnly? minimumPaymentDate = null)
     {
         if (installmentCount is < 1 or > 12)
             throw new DomainException("A quantidade de parcelas deve estar entre 1 e 12.");
@@ -108,11 +111,11 @@ public sealed class Sale : AuditableEntity
             throw new DomainException("A data da primeira parcela é obrigatória.");
         if (firstInstallmentDueDate.HasValue && firstInstallmentDueDate.Value == default)
             throw new DomainException("A data da primeira parcela é inválida.");
-        if (firstInstallmentDueDate is DateOnly firstDueDate &&
-            firstDueDate <= DateOnly.FromDateTime(DateTime.UtcNow))
-        {
-            throw new DomainException("A data da primeira parcela deve ser futura.");
-        }
+        DateOnly paymentStartDate = minimumPaymentDate ??
+            Invoice?.BillingDate ??
+            DateOnly.FromDateTime(SaleDate);
+        if (firstInstallmentDueDate is DateOnly firstDueDate && firstDueDate < paymentStartDate)
+            throw new DomainException("A data da primeira parcela não pode ser anterior à data de faturamento.");
         if (installmentCount > 1 && cashDueDate.HasValue)
             throw new DomainException("A data do pagamento à vista não pode ser informada para um parcelamento.");
         if (cashDueDate.HasValue && cashDueDate.Value == default)
@@ -129,10 +132,8 @@ public sealed class Sale : AuditableEntity
         if (TypeSale == TypeSale.SALE &&
             installmentCount == 1 &&
             cashDueDate is DateOnly cashDate &&
-            cashDate <= DateOnly.FromDateTime(DateTime.UtcNow))
-        {
-            throw new DomainException("A data do pagamento à vista deve ser futura.");
-        }
+            cashDate < paymentStartDate)
+            throw new DomainException("A data do pagamento não pode ser anterior à data de faturamento.");
         if (termsChanged && _installments.Any(installment => installment.IsPaid))
             throw new DomainException("Não é possível alterar a forma de pagamento com parcelas pagas.");
         if (Invoice is not null)
@@ -168,21 +169,13 @@ public sealed class Sale : AuditableEntity
         if (billingDate == default || billingDate > DateOnly.FromDateTime(DateTime.UtcNow))
             throw new DomainException("A data de faturamento é obrigatória e não pode ser futura.");
         bool hasHistoricalInstallments = _installments.Count > 0;
+        EnsurePaymentDatesNotBefore(
+            billingDate,
+            InstallmentCount,
+            FirstInstallmentDueDate,
+            CashDueDate);
         if (!hasHistoricalInstallments)
         {
-            if (InstallmentCount > 1 &&
-                (!FirstInstallmentDueDate.HasValue ||
-                    FirstInstallmentDueDate.Value <= DateOnly.FromDateTime(DateTime.UtcNow)))
-            {
-                throw new DomainException("A data da primeira parcela deve ser futura.");
-            }
-            if (InstallmentCount == 1 &&
-                TypeSale == TypeSale.SALE &&
-                (!CashDueDate.HasValue ||
-                    CashDueDate.Value <= DateOnly.FromDateTime(DateTime.UtcNow)))
-            {
-                throw new DomainException("A data do pagamento à vista deve ser futura.");
-            }
             EnsureScheduleValid(
                 InstallmentCount,
                 FirstInstallmentDueDate,
@@ -304,6 +297,17 @@ public sealed class Sale : AuditableEntity
         decimal regularValue = decimal.Floor(amount / installmentCount * 100m) / 100m;
         if (regularValue <= 0)
             throw new DomainException("O valor da venda não permite essa quantidade de parcelas.");
+    }
+
+    private static void EnsurePaymentDatesNotBefore(
+        DateOnly minimumPaymentDate,
+        int installmentCount,
+        DateOnly? firstInstallmentDueDate,
+        DateOnly? cashDueDate)
+    {
+        DateOnly? firstDueDate = installmentCount > 1 ? firstInstallmentDueDate : cashDueDate;
+        if (firstDueDate.HasValue && firstDueDate.Value < minimumPaymentDate)
+            throw new DomainException("A data do pagamento não pode ser anterior à data de faturamento.");
     }
 
     private static decimal CalculateAmount(TypeSale typeSale, IEnumerable<SaleItem> items)

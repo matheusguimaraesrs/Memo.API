@@ -74,7 +74,8 @@ internal sealed class UpdateSaleCommandHandler(
             installmentCount,
             firstInstallmentDueDate,
             installmentIntervalDays,
-            cashDueDate);
+            cashDueDate,
+            request.BillingDate ?? sale.Invoice?.BillingDate);
         if (request.TypeSale == TypeSale.SALE && sale.Invoice is null)
         {
             sale.RegisterInvoice(
