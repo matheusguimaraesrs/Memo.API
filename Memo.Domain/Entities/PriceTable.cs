@@ -15,6 +15,8 @@ public sealed class PriceTable : AuditableEntity
     public decimal[] TierStartsKg { get; private set; } = [];
     /// <summary>Peso a partir do qual o pedido só pode ser carga fechada; nulo se a última faixa não tem teto.</summary>
     public decimal? FullLoadFromKg { get; private set; }
+    /// <summary>Indica se a empresa trabalha com preço de carga fechada.</summary>
+    public bool HasFullLoad { get; private set; }
     public IReadOnlyCollection<PriceTableItem> Items => _items.AsReadOnly();
 
     private PriceTable() { }
@@ -25,12 +27,13 @@ public sealed class PriceTable : AuditableEntity
         DateOnly referenceMonth,
         IReadOnlyList<decimal> tierStartsKg,
         IReadOnlyCollection<PriceTableEntry> entries,
-        decimal? fullLoadFromKg = null)
+        decimal? fullLoadFromKg = null,
+        bool hasFullLoad = true)
     {
         if (companyId == Guid.Empty)
             throw new DomainException("A empresa é obrigatória.");
         CompanyId = companyId;
-        Update(name, referenceMonth, tierStartsKg, entries, fullLoadFromKg);
+        Update(name, referenceMonth, tierStartsKg, entries, fullLoadFromKg, hasFullLoad);
     }
 
     public void Update(
@@ -38,7 +41,8 @@ public sealed class PriceTable : AuditableEntity
         DateOnly referenceMonth,
         IReadOnlyList<decimal> tierStartsKg,
         IReadOnlyCollection<PriceTableEntry> entries,
-        decimal? fullLoadFromKg = null)
+        decimal? fullLoadFromKg = null,
+        bool hasFullLoad = true)
     {
         if (string.IsNullOrWhiteSpace(name) || name.Trim().Length > 100)
             throw new DomainException("O nome da tabela é obrigatório e deve ter no máximo 100 caracteres.");
@@ -51,15 +55,22 @@ public sealed class PriceTable : AuditableEntity
         if (entries.Select(entry => entry.ProductId).Distinct().Count() != entries.Count)
             throw new DomainException("Cada produto só pode aparecer uma vez na tabela.");
 
+        if (!hasFullLoad && fullLoadFromKg is not null)
+            throw new DomainException("O teto só pode ser usado com carga fechada habilitada.");
+        if (hasFullLoad && entries.Any(entry => entry.FullLoadPrice is null))
+            throw new DomainException("Informe o preço de carga fechada de cada produto.");
+
         // Valida todos os preços antes de alterar qualquer estado.
         var schedules = entries.ToDictionary(
             entry => entry.ProductId,
-            entry => new PriceSchedule(tierStartsKg, entry.TierPrices, entry.FullLoadPrice, fullLoadFromKg));
+            entry => new PriceSchedule(
+                tierStartsKg, entry.TierPrices, hasFullLoad ? entry.FullLoadPrice : null, fullLoadFromKg));
 
         Name = name.Trim();
         ReferenceMonth = new DateOnly(referenceMonth.Year, referenceMonth.Month, 1);
         TierStartsKg = tierStartsKg.ToArray();
         FullLoadFromKg = fullLoadFromKg;
+        HasFullLoad = hasFullLoad;
 
         _items.RemoveAll(item => !schedules.ContainsKey(item.ProductId));
         foreach ((Guid productId, PriceSchedule schedule) in schedules)
@@ -93,4 +104,4 @@ public sealed class PriceTable : AuditableEntity
     }
 }
 
-public sealed record PriceTableEntry(Guid ProductId, IReadOnlyList<decimal> TierPrices, decimal FullLoadPrice);
+public sealed record PriceTableEntry(Guid ProductId, IReadOnlyList<decimal> TierPrices, decimal? FullLoadPrice);

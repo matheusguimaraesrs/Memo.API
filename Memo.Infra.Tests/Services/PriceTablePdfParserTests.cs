@@ -44,6 +44,19 @@ public sealed class PriceTablePdfParserTests
     }
 
     [Fact]
+    public void Parse_WithoutFullLoadColumn_ReadsOnlyTiers()
+    {
+        ImportedPriceTable table = PriceTablePdfParser.Parse([Page(false,
+            (490, "1", "A (25Kg)", "5,00"), (474, "2", "B (25Kg)", "1,00"),
+            (458, "3", "C (25Kg)", "1,00"), (442, "4", "D (2Kg)", "1,00"))]);
+
+        table.HasFullLoad.Should().BeFalse();
+        table.FullLoadFromKg.Should().BeNull();
+        table.Products[0].TierPrices.Should().Equal(5m, 5m);
+        table.Products[0].FullLoadPrice.Should().BeNull();
+    }
+
+    [Fact]
     public void Parse_UnknownLayout_Throws()
     {
         Action action = () => PriceTablePdfParser.Parse([[new PdfWord("Relatório", 10, 50, 500)]]);
@@ -52,7 +65,12 @@ public sealed class PriceTablePdfParserTests
     }
 
     // Página reduzida: três produtos na linha "5kg" e um na linha de rótulo em duas partes.
-    private static IReadOnlyList<PdfWord> Page(params (double Y, string Code, string Description, string Price)[] rows)
+    private static IReadOnlyList<PdfWord> Page(params (double Y, string Code, string Description, string Price)[] rows) =>
+        Page(true, rows);
+
+    private static IReadOnlyList<PdfWord> Page(
+        bool fullLoad,
+        params (double Y, string Code, string Description, string Price)[] rows)
     {
         var words = new List<PdfWord>();
         Add(words, 527, 55, "Tabela de Preço RIO DE JANEIRO | Profissional");
@@ -61,11 +79,13 @@ public sealed class PriceTablePdfParserTests
         words.Add(new PdfWord("CÓDIGO", 115, 140, 509));
         Add(words, 509, 480, "Até 299kg");
         Add(words, 504, 570, "599kg");
+        if (fullLoad)
+            Add(words, 509, 700, "Carga Fechada");
         foreach (var row in rows)
         {
             words.Add(new PdfWord(row.Code, 122, 130, row.Y));
             Add(words, row.Y, 146, row.Description);
-            Add(words, row.Y, 500, $"R$ {row.Price} R$ {row.Price} R$ {row.Price}");
+            Add(words, row.Y, 500, $"R$ {row.Price} R$ {row.Price}" + (fullLoad ? $" R$ {row.Price}" : ""));
         }
         words.Add(new PdfWord("5kg", 70, 90, 474.3));
         Add(words, 447, 40, "PRÉ MISTURA");

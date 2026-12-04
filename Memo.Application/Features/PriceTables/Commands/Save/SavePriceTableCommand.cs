@@ -9,9 +9,10 @@ public sealed record SavePriceTableCommand(
     DateOnly ReferenceMonth,
     IReadOnlyList<decimal> TierStartsKg,
     IReadOnlyList<PriceTableItemInput> Items,
-    decimal? FullLoadFromKg = null) : IRequest<Guid>;
+    decimal? FullLoadFromKg = null,
+    bool HasFullLoad = true) : IRequest<Guid>;
 
 public sealed record PriceTableItemInput(
     Guid ProductId,
     IReadOnlyList<decimal> TierPrices,
-    decimal FullLoadPrice);
+    decimal? FullLoadPrice);

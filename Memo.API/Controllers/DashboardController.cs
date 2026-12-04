@@ -1,5 +1,6 @@
 using Memo.Application.Common.CQRS;
 using Memo.Application.Features.Dashboard.Queries.GetSalesCashFlow;
+using Memo.Application.Features.Dashboard.Queries.GetSalesPerformance;
 using Memo.Application.Features.Dashboard.Queries.GetSalesRankings;
 using Memo.Application.Features.Dashboard.Responses;
 using Microsoft.AspNetCore.Mvc;
@@ -19,6 +20,16 @@ public sealed class DashboardController(IMediator mediator) : ControllerBase
     {
         IReadOnlyList<SaleCashFlowEntryResponse> result =
             await mediator.SendAsync(new GetSalesCashFlowQuery(), ct);
+        return Ok(result);
+    }
+
+    [HttpGet("sales-performance")]
+    [EndpointSummary("Obter desempenho de vendas do ano")]
+    [EndpointDescription("Retorna a receita recebida (parcelas pagas) e os pedidos do ano até hoje e do mesmo período do ano anterior.")]
+    [ProducesResponseType<SalesPerformanceResponse>(StatusCodes.Status200OK)]
+    public async Task<ActionResult<SalesPerformanceResponse>> GetSalesPerformance(CancellationToken ct)
+    {
+        SalesPerformanceResponse result = await mediator.SendAsync(new GetSalesPerformanceQuery(), ct);
         return Ok(result);
     }
 

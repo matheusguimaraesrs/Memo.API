@@ -14,7 +14,7 @@ internal sealed class PriceTableItemConfiguration : IEntityTypeConfiguration<Pri
         builder.PrimitiveCollection(item => item.TierPrices)
             .ElementType(element => element.HasPrecision(12, 2))
             .IsRequired();
-        builder.Property(item => item.FullLoadPrice).IsRequired().HasPrecision(12, 2);
+        builder.Property(item => item.FullLoadPrice).HasPrecision(12, 2);
         builder.HasIndex(item => new { item.PriceTableId, item.ProductId })
             .IsUnique()
             .HasFilter(""" "IsDeleted" = false""");

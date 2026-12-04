@@ -32,7 +32,7 @@ public sealed class CreateSaleCommandHandlerTests
             _customerRepository,
             _companyRepository,
             _sellerRepository,
-            _unitOfWork);
+            Substitute.For<IOrderRepository>(), _unitOfWork);
     }
 
     [Fact]

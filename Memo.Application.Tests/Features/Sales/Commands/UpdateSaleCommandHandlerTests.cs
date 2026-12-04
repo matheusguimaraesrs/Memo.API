@@ -56,7 +56,7 @@ public sealed class UpdateSaleCommandHandlerTests
             _customerRepository,
             _companyRepository,
             _sellerRepository,
-            _unitOfWork);
+            Substitute.For<IOrderRepository>(), _unitOfWork);
         var command = new UpdateSaleCommand(
             sale.Id,
             customer.Id,
@@ -221,6 +221,7 @@ public sealed class UpdateSaleCommandHandlerTests
             _customerRepository,
             _companyRepository,
             _sellerRepository,
+            Substitute.For<IOrderRepository>(),
             _unitOfWork);
 
     private void ConfigureReferences(Sale sale, Customer customer, Company company, Seller seller)

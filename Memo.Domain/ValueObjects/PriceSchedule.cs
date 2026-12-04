@@ -3,7 +3,7 @@ using Memo.Domain.Exceptions;
 namespace Memo.Domain.ValueObjects;
 
 /// <summary>
-/// Preços de um produto: um por faixa de peso do pedido e um para carga fechada.
+/// Preços de um produto: um por faixa de peso do pedido e, se a tabela usar, um para carga fechada.
 /// Cada faixa começa no peso informado e vai até o início da seguinte. A última pode ter um teto:
 /// a partir de <see cref="FullLoadFromKg"/> o pedido só pode ser vendido como carga fechada.
 /// </summary>
@@ -14,20 +14,22 @@ public sealed class PriceSchedule
 
     public IReadOnlyList<decimal> TierStartsKg { get; }
     public IReadOnlyList<decimal> TierPrices { get; }
-    public decimal FullLoadPrice { get; }
+    public decimal? FullLoadPrice { get; }
     public decimal? FullLoadFromKg { get; }
 
     public PriceSchedule(
         IReadOnlyList<decimal> tierStartsKg,
         IReadOnlyList<decimal> tierPrices,
-        decimal fullLoadPrice,
+        decimal? fullLoadPrice,
         decimal? fullLoadFromKg = null)
     {
         ValidateTierStarts(tierStartsKg);
         ValidateFullLoadFrom(tierStartsKg, fullLoadFromKg);
         if (tierPrices is null || tierPrices.Count != tierStartsKg.Count)
             throw new DomainException("Informe um preço para cada faixa de peso.");
-        if (tierPrices.Append(fullLoadPrice).Any(price => !IsValidPrice(price)))
+        if (fullLoadFromKg is not null && fullLoadPrice is null)
+            throw new DomainException("O teto só pode ser usado com carga fechada habilitada.");
+        if (tierPrices.Any(price => !IsValidPrice(price)) || fullLoadPrice is { } full && !IsValidPrice(full))
             throw new DomainException("Os preços devem ser maiores que zero, com no máximo 2 casas decimais.");
 
         TierStartsKg = tierStartsKg.ToArray();
@@ -39,7 +41,8 @@ public sealed class PriceSchedule
     public decimal PriceFor(decimal orderWeightKg, bool isFullLoad)
     {
         if (isFullLoad)
-            return FullLoadPrice;
+            return FullLoadPrice ??
+                throw new DomainException("Há produtos sem preço de carga fechada. Desmarque \"Carga fechada\".");
 
         int tier = TierStartsKg.Count - 1;
         while (tier > 0 && orderWeightKg < TierStartsKg[tier])

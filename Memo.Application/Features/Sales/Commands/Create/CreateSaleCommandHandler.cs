@@ -15,10 +15,19 @@ internal sealed class CreateSaleCommandHandler(
     ICustomerRepository customerRepository,
     ICompanyRepository companyRepository,
     ISellerRepository sellerRepository,
+    IOrderRepository orderRepository,
     IUnitOfWork unitOfWork) : IRequestHandler<CreateSaleCommand, Guid>
 {
     public async Task<Guid> HandleAsync(CreateSaleCommand request, CancellationToken ct)
     {
+        // Ao faturar um pedido, a venda e a baixa do pedido são gravadas juntas.
+        Order? order = null;
+        if (request.OrderId is Guid orderId)
+        {
+            order = await orderRepository.GetByIdAsync(orderId, ct) ?? throw new EntityNotFoundException<Order>();
+            order.EnsureOpen();
+        }
+
         Customer? customer = await customerRepository.GetByIdAsync(request.CustomerId, ct);
         Company? company = await companyRepository.GetByIdAsync(request.CompanyId, ct);
         Seller? seller = await sellerRepository.GetByIdAsync(request.SellerId, ct);
@@ -64,6 +73,7 @@ internal sealed class CreateSaleCommandHandler(
         }
 
         repository.Add(sale);
+        order?.MarkBilled(sale);
         await unitOfWork.SaveChangesAsync(ct);
 
         return sale.Id;

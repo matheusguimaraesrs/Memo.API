@@ -15,6 +15,7 @@ internal sealed class UpdateSaleCommandHandler(
     ICustomerRepository customerRepository,
     ICompanyRepository companyRepository,
     ISellerRepository sellerRepository,
+    IOrderRepository orderRepository,
     IUnitOfWork unitOfWork) : IRequestHandler<UpdateSaleCommand, Guid>
 {
     public async Task<Guid> HandleAsync(UpdateSaleCommand request, CancellationToken ct)
@@ -87,6 +88,7 @@ internal sealed class UpdateSaleCommandHandler(
         }
 
         repository.Update(sale);
+        (await orderRepository.GetBySaleIdAsync(sale.Id, ct))?.SyncWith(sale);
         await unitOfWork.SaveChangesAsync(ct);
 
         return sale.Id;

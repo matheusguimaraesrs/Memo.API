@@ -63,6 +63,25 @@ public sealed class PriceTableTests
     }
 
     [Fact]
+    public void TableWithoutFullLoad_DoesNotAllowFullLoadSaleOrCeiling()
+    {
+        var company = Guid.NewGuid();
+        var product = new Product("1", "5kg", "Farinha", null, 25m, company);
+        var table = new PriceTable(company, "RJ", new DateOnly(2026, 12, 1), [0m],
+            [new PriceTableEntry(product.Id, [80m], null)], hasFullLoad: false);
+        PriceSchedule schedule = table.FindSchedule(product.Id)!;
+        Sale Create(bool isFullLoad) => new(
+            Guid.NewGuid(), company, Guid.NewGuid(), new DateTime(2026, 12, 4, 0, 0, 0, DateTimeKind.Utc),
+            TypeSale.SALE, [new SaleItem(product, 1000, schedule)], 5m, isFullLoad);
+
+        Create(false).Amount.Should().Be(80000m);
+        Action fullLoad = () => Create(true);
+        fullLoad.Should().Throw<DomainException>().WithMessage("*carga fechada*");
+        Action ceiling = () => table.Update("RJ", table.ReferenceMonth, [0m], [], 100m, false);
+        ceiling.Should().Throw<DomainException>().WithMessage("*teto*");
+    }
+
+    [Fact]
     public void Constructor_CeilingBelowLastTier_Throws()
     {
         Action action = () => new PriceTable(

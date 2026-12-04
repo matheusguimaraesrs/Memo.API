@@ -9,7 +9,7 @@ namespace Memo.Infra.Services.PriceTables;
 internal sealed record PdfWord(string Text, double Left, double Right, double Baseline);
 
 /// <summary>
-/// Interpreta o layout "Linha | Código | Descrição do produto (peso) | preços por faixa | Carga fechada".
+/// Interpreta o layout "Linha | Código | Descrição do produto (peso) | preços por faixa | Carga fechada" (opcional).
 /// A coluna Linha é uma célula mesclada, com o rótulo centralizado nos produtos do grupo.
 /// </summary>
 internal static partial class PriceTablePdfParser
@@ -35,6 +35,7 @@ internal static partial class PriceTablePdfParser
         DateOnly? referenceMonth = null;
         decimal[]? tierStarts = null;
         decimal? fullLoadFrom = null;
+        bool hasFullLoad = false;
         var products = new Dictionary<string, ImportedProduct>(StringComparer.OrdinalIgnoreCase);
         var warnings = new List<string>();
 
@@ -56,12 +57,17 @@ internal static partial class PriceTablePdfParser
             if (productRows.Count == 0)
                 continue;
 
-            (decimal[] pageTiers, decimal? pageLimit) = ReadTiers(rows.Where(row => row.Y > productRows[0].Y + RowTolerance));
+            List<Row> headerRows = rows.Where(row => row.Y > productRows[0].Y + RowTolerance).ToList();
+            bool pageHasFullLoad = headerRows.Any(row => row.Words.Any(word => IsText(word, "FECHADA")));
+            (decimal[] pageTiers, decimal? pageLimit) = ReadTiers(headerRows);
+            // Sem a coluna de carga fechada não há o que exigir acima do fim da última faixa.
+            if (!pageHasFullLoad)
+                pageLimit = null;
             if (tierStarts is null)
-                (tierStarts, fullLoadFrom) = (pageTiers, pageLimit);
-            else if (!tierStarts.SequenceEqual(pageTiers) || fullLoadFrom != pageLimit)
+                (tierStarts, fullLoadFrom, hasFullLoad) = (pageTiers, pageLimit, pageHasFullLoad);
+            else if (!tierStarts.SequenceEqual(pageTiers) || fullLoadFrom != pageLimit || hasFullLoad != pageHasFullLoad)
                 throw Unrecognized($"a página {pageNumber} usa faixas de peso diferentes");
-            if (productRows.Any(row => row.Prices.Length != pageTiers.Length + 1))
+            if (productRows.Any(row => row.Prices.Length != pageTiers.Length + (pageHasFullLoad ? 1 : 0)))
                 throw Unrecognized($"a quantidade de preços da página {pageNumber} não corresponde às faixas");
 
             name ??= rows.Where(row => row.Y > header.Y).Select(row => ReadName(row.Text)).FirstOrDefault(value => value is not null);
@@ -72,7 +78,8 @@ internal static partial class PriceTablePdfParser
             {
                 ProductRow row = productRows[index];
                 var product = new ImportedProduct(
-                    row.Code, lines[index], row.Name, row.WeightKg, row.Prices[..^1], row.Prices[^1]);
+                    row.Code, lines[index], row.Name, row.WeightKg, row.Prices[..pageTiers.Length],
+                    pageHasFullLoad ? row.Prices[^1] : null);
                 if (!products.TryGetValue(row.Code, out ImportedProduct? first))
                     products.Add(row.Code, product);
                 else if (!IsSame(first, product))

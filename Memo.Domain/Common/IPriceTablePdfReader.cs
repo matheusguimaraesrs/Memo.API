@@ -6,7 +6,7 @@ public sealed record ImportedProduct(
     string Name,
     decimal WeightKg,
     IReadOnlyList<decimal> TierPrices,
-    decimal FullLoadPrice);
+    decimal? FullLoadPrice);
 
 public sealed record ImportedPriceTable(
     string Name,
@@ -14,7 +14,10 @@ public sealed record ImportedPriceTable(
     IReadOnlyList<decimal> TierStartsKg,
     IReadOnlyList<ImportedProduct> Products,
     IReadOnlyList<string> Warnings,
-    decimal? FullLoadFromKg = null);
+    decimal? FullLoadFromKg = null)
+{
+    public bool HasFullLoad => Products.Any(product => product.FullLoadPrice is not null);
+}
 
 public interface IPriceTablePdfReader
 {

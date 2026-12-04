@@ -28,6 +28,7 @@ public static class DependencyInjection
         services.AddScoped<IPriceTableRepository, PriceTableRepository>();
         services.AddSingleton<IPriceTablePdfReader, PdfPigPriceTableReader>();
         services.AddScoped<ISaleRepository, SaleRepository>();
+        services.AddScoped<IOrderRepository, OrderRepository>();
         services.AddScoped<IInstallmentRepository, InstallmentRepository>();
 
         // Singleton para o cache da cotação valer para todas as requisições.

@@ -11,5 +11,5 @@ public sealed record SaleItemResponse(
     decimal UnitWeightKg,
     IReadOnlyList<decimal> TierStartsKg,
     IReadOnlyList<decimal> TierPrices,
-    decimal FullLoadPrice,
+    decimal? FullLoadPrice,
     decimal? FullLoadFromKg = null);

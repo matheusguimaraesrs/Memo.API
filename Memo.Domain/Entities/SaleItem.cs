@@ -21,7 +21,7 @@ public sealed class SaleItem : AuditableEntity
     public decimal UnitWeightKg { get; private set; }
     public decimal[] TierStartsKg { get; private set; } = [];
     public decimal[] TierPrices { get; private set; } = [];
-    public decimal FullLoadPrice { get; private set; }
+    public decimal? FullLoadPrice { get; private set; }
     public decimal? FullLoadFromKg { get; private set; }
     public decimal TotalWeightKg => Quantity * UnitWeightKg;
 

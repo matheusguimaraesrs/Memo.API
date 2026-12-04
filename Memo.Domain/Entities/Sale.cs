@@ -307,6 +307,18 @@ public sealed class Sale : AuditableEntity
             throw new DomainException("A data do pagamento não pode ser anterior à data de faturamento.");
     }
 
+    /// <summary>Valor e peso que uma venda com esses itens teria, pelas mesmas regras de preço.</summary>
+    public static (decimal Amount, decimal TotalWeightKg) Quote(
+        TypeSale typeSale,
+        IReadOnlyCollection<SaleItem> items,
+        bool isFullLoad)
+    {
+        decimal amount = CalculateAmount(typeSale, items, isFullLoad);
+        if (amount > 9_999_999_999.99m)
+            throw new DomainException("O valor total excede o limite permitido.");
+        return (amount, CalculateWeight(items));
+    }
+
     private static decimal CalculateWeight(IEnumerable<SaleItem> items) =>
         items.Sum(item => item.TotalWeightKg);
 

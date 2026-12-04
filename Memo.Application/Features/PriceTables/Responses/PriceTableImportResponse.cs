@@ -14,7 +14,7 @@ public sealed record ImportedProductResponse(
     string Name,
     decimal WeightKg,
     IReadOnlyList<decimal> TierPrices,
-    decimal FullLoadPrice,
+    decimal? FullLoadPrice,
     ImportStatus Status);
 
 public sealed record PriceTableImportResponse(
@@ -25,4 +25,5 @@ public sealed record PriceTableImportResponse(
     IReadOnlyList<string> RemovedFromTable,
     IReadOnlyList<string> Warnings,
     bool Applied,
-    decimal? FullLoadFromKg);
+    decimal? FullLoadFromKg,
+    bool HasFullLoad);

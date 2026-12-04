@@ -7,9 +7,10 @@ public sealed record PriceTableResponse(
     DateOnly ReferenceMonth,
     IReadOnlyList<decimal> TierStartsKg,
     IReadOnlyList<PriceTableItemResponse> Items,
-    decimal? FullLoadFromKg);
+    decimal? FullLoadFromKg,
+    bool HasFullLoad);
 
 public sealed record PriceTableItemResponse(
     Guid ProductId,
     IReadOnlyList<decimal> TierPrices,
-    decimal FullLoadPrice);
+    decimal? FullLoadPrice);

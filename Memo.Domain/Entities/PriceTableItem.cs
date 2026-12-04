@@ -8,7 +8,7 @@ public sealed class PriceTableItem : AuditableEntity
     public Guid PriceTableId { get; private set; }
     public Guid ProductId { get; private set; }
     public decimal[] TierPrices { get; private set; } = [];
-    public decimal FullLoadPrice { get; private set; }
+    public decimal? FullLoadPrice { get; private set; }
 
     private PriceTableItem() { }
 
