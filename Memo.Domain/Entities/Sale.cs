@@ -1,3 +1,4 @@
+using System.Globalization;
 using Memo.Domain.Common;
 using Memo.Domain.Enums;
 using Memo.Domain.Exceptions;
@@ -6,6 +7,8 @@ namespace Memo.Domain.Entities;
 
 public sealed class Sale : AuditableEntity
 {
+    private static readonly CultureInfo Brazil = CultureInfo.GetCultureInfo("pt-BR");
+
     private readonly List<SaleItem> _items = [];
     private readonly List<Installment> _installments = [];
 
@@ -312,6 +315,10 @@ public sealed class Sale : AuditableEntity
         if (typeSale == TypeSale.FREE_SAMPLE)
             return 0m;
         decimal totalWeight = CalculateWeight(items);
+        if (!isFullLoad && items.Min(item => item.FullLoadFromKg) is { } limit && totalWeight >= limit)
+            throw new DomainException(
+                $"O pedido tem {totalWeight.ToString("#,0.###", Brazil)} kg e passa do teto das faixas de peso. " +
+                "Marque \"Carga fechada\".");
         return items.Sum(item => item.Quantity * item.PriceFor(totalWeight, isFullLoad));
     }
 

@@ -30,7 +30,7 @@ internal sealed class SavePriceTableCommandHandler(
         if (table is null)
         {
             table = repository.Add(new PriceTable(
-                request.CompanyId, request.Name, request.ReferenceMonth, request.TierStartsKg, entries));
+                request.CompanyId, request.Name, request.ReferenceMonth, request.TierStartsKg, entries, request.FullLoadFromKg));
         }
         else
         {
@@ -39,7 +39,7 @@ internal sealed class SavePriceTableCommandHandler(
                 .Except(table.Items.Select(item => item.ProductId))
                 .ToArray();
             table.RestoreItems(await repository.GetDeletedItemsAsync(table.Id, addedProductIds, ct) ?? []);
-            table.Update(request.Name, request.ReferenceMonth, request.TierStartsKg, entries);
+            table.Update(request.Name, request.ReferenceMonth, request.TierStartsKg, entries, request.FullLoadFromKg);
         }
 
         await unitOfWork.SaveChangesAsync(ct);

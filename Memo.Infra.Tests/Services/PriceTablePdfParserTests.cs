@@ -19,6 +19,7 @@ public sealed class PriceTablePdfParserTests
         table.Name.Should().Be("RIO DE JANEIRO | Profissional");
         table.ReferenceMonth.Should().Be(new DateOnly(2026, 12, 1));
         table.TierStartsKg.Should().Equal(0m, 300m);
+        table.FullLoadFromKg.Should().Be(600m);
         table.Products.Select(product => product.Line).Should().Equal("5kg", "5kg", "5kg", "PRÉ MISTURA 25kg");
         ImportedProduct second = table.Products[1];
         second.Name.Should().Be("FARINHA B");

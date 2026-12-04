@@ -34,6 +34,7 @@ internal static partial class PriceTablePdfParser
         string? name = null;
         DateOnly? referenceMonth = null;
         decimal[]? tierStarts = null;
+        decimal? fullLoadFrom = null;
         var products = new Dictionary<string, ImportedProduct>(StringComparer.OrdinalIgnoreCase);
         var warnings = new List<string>();
 
@@ -55,10 +56,10 @@ internal static partial class PriceTablePdfParser
             if (productRows.Count == 0)
                 continue;
 
-            decimal[] pageTiers = ReadTierStarts(rows.Where(row => row.Y > productRows[0].Y + RowTolerance));
+            (decimal[] pageTiers, decimal? pageLimit) = ReadTiers(rows.Where(row => row.Y > productRows[0].Y + RowTolerance));
             if (tierStarts is null)
-                tierStarts = pageTiers;
-            else if (!tierStarts.SequenceEqual(pageTiers))
+                (tierStarts, fullLoadFrom) = (pageTiers, pageLimit);
+            else if (!tierStarts.SequenceEqual(pageTiers) || fullLoadFrom != pageLimit)
                 throw Unrecognized($"a página {pageNumber} usa faixas de peso diferentes");
             if (productRows.Any(row => row.Prices.Length != pageTiers.Length + 1))
                 throw Unrecognized($"a quantidade de preços da página {pageNumber} não corresponde às faixas");
@@ -87,7 +88,8 @@ internal static partial class PriceTablePdfParser
             throw Unrecognized("o mês de referência não foi encontrado");
 
         return new ImportedPriceTable(
-            name ?? "Tabela importada", referenceMonth.Value, tierStarts, products.Values.ToList(), warnings.Distinct().ToList());
+            name ?? "Tabela importada", referenceMonth.Value, tierStarts, products.Values.ToList(), warnings.Distinct().ToList(),
+            fullLoadFrom);
     }
 
     private static List<Row> GroupRows(IEnumerable<PdfWord> words)
@@ -133,7 +135,8 @@ internal static partial class PriceTablePdfParser
     }
 
     // Cabeçalho como "Até 299kg | 300kg até 599kg | 600kg até ...": cada faixa começa 1 kg após o fim da anterior.
-    private static decimal[] ReadTierStarts(IEnumerable<Row> headerRows)
+    // Se a última também informa um fim ("5.000kg até 7.499kg"), acima dele vale só a carga fechada.
+    private static (decimal[] Starts, decimal? FullLoadFrom) ReadTiers(IEnumerable<Row> headerRows)
     {
         HashSet<decimal> weights = headerRows
             .SelectMany(row => row.Words)
@@ -144,7 +147,8 @@ internal static partial class PriceTablePdfParser
         decimal[] starts = weights.Where(weight => weights.Contains(weight - 1)).Order().ToArray();
         if (starts.Length == 0)
             throw Unrecognized("as faixas de peso do cabeçalho não foram identificadas");
-        return [0m, .. starts];
+        decimal last = weights.Max();
+        return ([0m, .. starts], last > starts[^1] ? last + 1 : null);
     }
 
     private static string[] AssignLines(

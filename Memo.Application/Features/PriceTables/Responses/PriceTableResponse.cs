@@ -6,7 +6,8 @@ public sealed record PriceTableResponse(
     string Name,
     DateOnly ReferenceMonth,
     IReadOnlyList<decimal> TierStartsKg,
-    IReadOnlyList<PriceTableItemResponse> Items);
+    IReadOnlyList<PriceTableItemResponse> Items,
+    decimal? FullLoadFromKg);
 
 public sealed record PriceTableItemResponse(
     Guid ProductId,

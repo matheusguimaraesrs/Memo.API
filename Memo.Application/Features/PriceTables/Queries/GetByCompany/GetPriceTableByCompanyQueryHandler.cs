@@ -31,6 +31,7 @@ internal sealed class GetPriceTableByCompanyQueryHandler(
             table.Items
                 .Where(item => productIds.Contains(item.ProductId))
                 .Select(item => new PriceTableItemResponse(item.ProductId, item.TierPrices, item.FullLoadPrice))
-                .ToList());
+                .ToList(),
+            table.FullLoadFromKg);
     }
 }

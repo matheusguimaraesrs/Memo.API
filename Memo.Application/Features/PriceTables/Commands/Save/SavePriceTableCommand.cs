@@ -8,7 +8,8 @@ public sealed record SavePriceTableCommand(
     string Name,
     DateOnly ReferenceMonth,
     IReadOnlyList<decimal> TierStartsKg,
-    IReadOnlyList<PriceTableItemInput> Items) : IRequest<Guid>;
+    IReadOnlyList<PriceTableItemInput> Items,
+    decimal? FullLoadFromKg = null) : IRequest<Guid>;
 
 public sealed record PriceTableItemInput(
     Guid ProductId,

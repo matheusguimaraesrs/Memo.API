@@ -24,4 +24,5 @@ public sealed record PriceTableImportResponse(
     IReadOnlyList<ImportedProductResponse> Products,
     IReadOnlyList<string> RemovedFromTable,
     IReadOnlyList<string> Warnings,
-    bool Applied);
+    bool Applied,
+    decimal? FullLoadFromKg);

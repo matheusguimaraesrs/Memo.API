@@ -16,6 +16,7 @@ internal sealed class PriceTableConfiguration : IEntityTypeConfiguration<PriceTa
         builder.PrimitiveCollection(table => table.TierStartsKg)
             .ElementType(element => element.HasPrecision(10, 3))
             .IsRequired();
+        builder.Property(table => table.FullLoadFromKg).HasPrecision(10, 3);
         builder.HasIndex(table => table.CompanyId)
             .IsUnique()
             .HasFilter(""" "IsDeleted" = false""");

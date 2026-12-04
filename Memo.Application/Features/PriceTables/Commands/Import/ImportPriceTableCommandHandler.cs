@@ -49,7 +49,8 @@ internal sealed class ImportPriceTableCommandHandler(
         if (table is null)
         {
             repository.Add(new PriceTable(
-                request.CompanyId, imported.Name, imported.ReferenceMonth, imported.TierStartsKg, entries));
+                request.CompanyId, imported.Name, imported.ReferenceMonth, imported.TierStartsKg, entries,
+                imported.FullLoadFromKg));
         }
         else
         {
@@ -61,7 +62,8 @@ internal sealed class ImportPriceTableCommandHandler(
                 .Order());
             Guid[] addedIds = importedIds.Except(table.Items.Select(item => item.ProductId)).ToArray();
             table.RestoreItems(await repository.GetDeletedItemsAsync(table.Id, addedIds, ct) ?? []);
-            table.Update(imported.Name, imported.ReferenceMonth, imported.TierStartsKg, entries);
+            table.Update(
+                imported.Name, imported.ReferenceMonth, imported.TierStartsKg, entries, imported.FullLoadFromKg);
         }
 
         if (request.Apply)
@@ -74,7 +76,8 @@ internal sealed class ImportPriceTableCommandHandler(
             products,
             removed,
             imported.Warnings,
-            request.Apply);
+            request.Apply,
+            imported.FullLoadFromKg);
     }
 
     private async Task<(Guid, ImportStatus)> SaveProductAsync(

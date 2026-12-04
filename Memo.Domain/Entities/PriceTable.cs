@@ -13,6 +13,8 @@ public sealed class PriceTable : AuditableEntity
     public string Name { get; private set; } = null!;
     public DateOnly ReferenceMonth { get; private set; }
     public decimal[] TierStartsKg { get; private set; } = [];
+    /// <summary>Peso a partir do qual o pedido só pode ser carga fechada; nulo se a última faixa não tem teto.</summary>
+    public decimal? FullLoadFromKg { get; private set; }
     public IReadOnlyCollection<PriceTableItem> Items => _items.AsReadOnly();
 
     private PriceTable() { }
@@ -22,25 +24,28 @@ public sealed class PriceTable : AuditableEntity
         string name,
         DateOnly referenceMonth,
         IReadOnlyList<decimal> tierStartsKg,
-        IReadOnlyCollection<PriceTableEntry> entries)
+        IReadOnlyCollection<PriceTableEntry> entries,
+        decimal? fullLoadFromKg = null)
     {
         if (companyId == Guid.Empty)
             throw new DomainException("A empresa é obrigatória.");
         CompanyId = companyId;
-        Update(name, referenceMonth, tierStartsKg, entries);
+        Update(name, referenceMonth, tierStartsKg, entries, fullLoadFromKg);
     }
 
     public void Update(
         string name,
         DateOnly referenceMonth,
         IReadOnlyList<decimal> tierStartsKg,
-        IReadOnlyCollection<PriceTableEntry> entries)
+        IReadOnlyCollection<PriceTableEntry> entries,
+        decimal? fullLoadFromKg = null)
     {
         if (string.IsNullOrWhiteSpace(name) || name.Trim().Length > 100)
             throw new DomainException("O nome da tabela é obrigatório e deve ter no máximo 100 caracteres.");
         if (referenceMonth == default)
             throw new DomainException("O mês de referência é obrigatório.");
         PriceSchedule.ValidateTierStarts(tierStartsKg);
+        PriceSchedule.ValidateFullLoadFrom(tierStartsKg, fullLoadFromKg);
         if (entries is null || entries.Any(entry => entry is null || entry.ProductId == Guid.Empty))
             throw new DomainException("Os itens da tabela são inválidos.");
         if (entries.Select(entry => entry.ProductId).Distinct().Count() != entries.Count)
@@ -49,11 +54,12 @@ public sealed class PriceTable : AuditableEntity
         // Valida todos os preços antes de alterar qualquer estado.
         var schedules = entries.ToDictionary(
             entry => entry.ProductId,
-            entry => new PriceSchedule(tierStartsKg, entry.TierPrices, entry.FullLoadPrice));
+            entry => new PriceSchedule(tierStartsKg, entry.TierPrices, entry.FullLoadPrice, fullLoadFromKg));
 
         Name = name.Trim();
         ReferenceMonth = new DateOnly(referenceMonth.Year, referenceMonth.Month, 1);
         TierStartsKg = tierStartsKg.ToArray();
+        FullLoadFromKg = fullLoadFromKg;
 
         _items.RemoveAll(item => !schedules.ContainsKey(item.ProductId));
         foreach ((Guid productId, PriceSchedule schedule) in schedules)
@@ -83,7 +89,7 @@ public sealed class PriceTable : AuditableEntity
     public PriceSchedule? FindSchedule(Guid productId)
     {
         PriceTableItem? item = _items.FirstOrDefault(entry => entry.ProductId == productId);
-        return item is null ? null : new PriceSchedule(TierStartsKg, item.TierPrices, item.FullLoadPrice);
+        return item is null ? null : new PriceSchedule(TierStartsKg, item.TierPrices, item.FullLoadPrice, FullLoadFromKg);
     }
 }
 

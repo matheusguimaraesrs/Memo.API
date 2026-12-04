@@ -44,6 +44,34 @@ public sealed class PriceTableTests
     }
 
     [Fact]
+    public void Sale_AboveCeiling_RequiresFullLoad()
+    {
+        var company = Guid.NewGuid();
+        var product = new Product("1", "5kg", "Farinha", null, 25m, company);
+        var table = new PriceTable(company, "RJ", new DateOnly(2026, 12, 1), [0m, 5000m],
+            [new PriceTableEntry(product.Id, [80m, 75m], 70m)], 7500m);
+        PriceSchedule schedule = table.FindSchedule(product.Id)!;
+        Sale Create(int quantity, bool isFullLoad, TypeSale type = TypeSale.SALE) => new(
+            Guid.NewGuid(), company, Guid.NewGuid(), new DateTime(2026, 12, 4, 0, 0, 0, DateTimeKind.Utc),
+            type, [new SaleItem(product, quantity, schedule)], 5m, isFullLoad);
+
+        Create(299, false).Amount.Should().Be(299 * 75m);
+        Create(300, true).Amount.Should().Be(300 * 70m);
+        Create(300, false, TypeSale.FREE_SAMPLE).Amount.Should().Be(0m);
+        Action above = () => Create(300, false);
+        above.Should().Throw<DomainException>().WithMessage("*7.500 kg*Carga fechada*");
+    }
+
+    [Fact]
+    public void Constructor_CeilingBelowLastTier_Throws()
+    {
+        Action action = () => new PriceTable(
+            Guid.NewGuid(), "RJ", new DateOnly(2026, 12, 1), [0m, 5000m], [], 5000m);
+
+        action.Should().Throw<DomainException>().WithMessage("*teto*");
+    }
+
+    [Fact]
     public void Sale_UsesTotalOrderWeightForEveryItem()
     {
         Sale sale = CreateSale(Item(quantity: 6), Item(quantity: 6));

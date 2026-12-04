@@ -13,7 +13,8 @@ public sealed record ImportedPriceTable(
     DateOnly ReferenceMonth,
     IReadOnlyList<decimal> TierStartsKg,
     IReadOnlyList<ImportedProduct> Products,
-    IReadOnlyList<string> Warnings);
+    IReadOnlyList<string> Warnings,
+    decimal? FullLoadFromKg = null);
 
 public interface IPriceTablePdfReader
 {

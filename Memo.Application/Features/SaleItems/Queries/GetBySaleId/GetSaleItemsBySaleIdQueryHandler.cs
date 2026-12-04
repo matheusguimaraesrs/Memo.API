@@ -29,7 +29,8 @@ internal sealed class GetSaleItemsBySaleIdQueryHandler(ISaleRepository repositor
                 item.UnitWeightKg,
                 item.TierStartsKg,
                 item.TierPrices,
-                item.FullLoadPrice))
+                item.FullLoadPrice,
+                item.FullLoadFromKg))
             .ToList();
     }
 }

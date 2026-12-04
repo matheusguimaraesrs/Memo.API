@@ -22,6 +22,7 @@ public sealed class SaleItem : AuditableEntity
     public decimal[] TierStartsKg { get; private set; } = [];
     public decimal[] TierPrices { get; private set; } = [];
     public decimal FullLoadPrice { get; private set; }
+    public decimal? FullLoadFromKg { get; private set; }
     public decimal TotalWeightKg => Quantity * UnitWeightKg;
 
     private SaleItem() { }
@@ -45,6 +46,7 @@ public sealed class SaleItem : AuditableEntity
         TierStartsKg = schedule.TierStartsKg.ToArray();
         TierPrices = schedule.TierPrices.ToArray();
         FullLoadPrice = schedule.FullLoadPrice;
+        FullLoadFromKg = schedule.FullLoadFromKg;
     }
 
     /// <summary>Novo item com a quantidade informada, preservando os dados gravados na venda.</summary>
@@ -61,12 +63,13 @@ public sealed class SaleItem : AuditableEntity
             UnitWeightKg = UnitWeightKg,
             TierStartsKg = TierStartsKg.ToArray(),
             TierPrices = TierPrices.ToArray(),
-            FullLoadPrice = FullLoadPrice
+            FullLoadPrice = FullLoadPrice,
+            FullLoadFromKg = FullLoadFromKg
         };
     }
 
     public decimal PriceFor(decimal orderWeightKg, bool isFullLoad) =>
-        new PriceSchedule(TierStartsKg, TierPrices, FullLoadPrice).PriceFor(orderWeightKg, isFullLoad);
+        new PriceSchedule(TierStartsKg, TierPrices, FullLoadPrice, FullLoadFromKg).PriceFor(orderWeightKg, isFullLoad);
 
     internal void AssignToSale(Guid saleId, decimal unitPrice)
     {

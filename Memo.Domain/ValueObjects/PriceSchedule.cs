@@ -4,7 +4,8 @@ namespace Memo.Domain.ValueObjects;
 
 /// <summary>
 /// Preços de um produto: um por faixa de peso do pedido e um para carga fechada.
-/// Cada faixa começa no peso informado e vai até o início da seguinte; a última não tem limite.
+/// Cada faixa começa no peso informado e vai até o início da seguinte. A última pode ter um teto:
+/// a partir de <see cref="FullLoadFromKg"/> o pedido só pode ser vendido como carga fechada.
 /// </summary>
 public sealed class PriceSchedule
 {
@@ -14,13 +15,16 @@ public sealed class PriceSchedule
     public IReadOnlyList<decimal> TierStartsKg { get; }
     public IReadOnlyList<decimal> TierPrices { get; }
     public decimal FullLoadPrice { get; }
+    public decimal? FullLoadFromKg { get; }
 
     public PriceSchedule(
         IReadOnlyList<decimal> tierStartsKg,
         IReadOnlyList<decimal> tierPrices,
-        decimal fullLoadPrice)
+        decimal fullLoadPrice,
+        decimal? fullLoadFromKg = null)
     {
         ValidateTierStarts(tierStartsKg);
+        ValidateFullLoadFrom(tierStartsKg, fullLoadFromKg);
         if (tierPrices is null || tierPrices.Count != tierStartsKg.Count)
             throw new DomainException("Informe um preço para cada faixa de peso.");
         if (tierPrices.Append(fullLoadPrice).Any(price => !IsValidPrice(price)))
@@ -29,6 +33,7 @@ public sealed class PriceSchedule
         TierStartsKg = tierStartsKg.ToArray();
         TierPrices = tierPrices.ToArray();
         FullLoadPrice = fullLoadPrice;
+        FullLoadFromKg = fullLoadFromKg;
     }
 
     public decimal PriceFor(decimal orderWeightKg, bool isFullLoad)
@@ -53,6 +58,12 @@ public sealed class PriceSchedule
             if (tierStartsKg[index] <= tierStartsKg[index - 1] || tierStartsKg[index] > 1_000_000m)
                 throw new DomainException("As faixas de peso devem estar em ordem crescente.");
         }
+    }
+
+    public static void ValidateFullLoadFrom(IReadOnlyList<decimal> tierStartsKg, decimal? fullLoadFromKg)
+    {
+        if (fullLoadFromKg is { } limit && (limit <= tierStartsKg[^1] || limit > 1_000_001m))
+            throw new DomainException("O teto da última faixa deve ser maior que o início dela.");
     }
 
     private static bool IsValidPrice(decimal price) =>

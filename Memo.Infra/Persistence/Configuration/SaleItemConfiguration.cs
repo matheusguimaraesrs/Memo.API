@@ -24,6 +24,7 @@ internal sealed class SaleItemConfiguration : IEntityTypeConfiguration<SaleItem>
             .ElementType(element => element.HasPrecision(12, 2))
             .IsRequired();
         builder.Property(item => item.FullLoadPrice).IsRequired().HasPrecision(12, 2);
+        builder.Property(item => item.FullLoadFromKg).HasPrecision(10, 3);
         builder.Ignore(item => item.TotalWeightKg);
         builder.HasIndex(item => item.SaleId);
         builder.HasIndex(item => item.ProductId);
