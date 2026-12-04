@@ -1,3 +1,4 @@
+using Memo.Domain.Tests;
 using FluentAssertions;
 using Memo.Domain.Common;
 using Memo.Domain.Entities;
@@ -15,11 +16,10 @@ public sealed class SaleTests
         var customerId = Guid.NewGuid();
         var companyId = Guid.NewGuid();
         var sellerId = Guid.NewGuid();
-        var productId = Guid.NewGuid();
         var items = new[]
         {
-            new SaleItem(productId, 2, 12.50m),
-            new SaleItem(Guid.NewGuid(), 1, 5m),
+            TestSaleItem.Create(12.50m, 2),
+            TestSaleItem.Create(5m, 1),
         };
 
         var sale = new Sale(
@@ -46,7 +46,7 @@ public sealed class SaleTests
             Guid.NewGuid(),
             DateTime.UtcNow,
             TypeSale.FREE_SAMPLE,
-            [new SaleItem(Guid.NewGuid(), 3, 12.50m)],
+            [TestSaleItem.Create(12.50m, 3)],
             10m);
 
         sale.Amount.Should().Be(0m);
@@ -122,7 +122,7 @@ public sealed class SaleTests
             Guid.NewGuid(),
             billingDate.ToDateTime(new TimeOnly(12, 0)),
             TypeSale.SALE,
-            [new SaleItem(Guid.NewGuid(), 1, 10m)],
+            [TestSaleItem.Create(10m, 1)],
             10m);
         sale.ConfigurePaymentTerms(2, billingDate, 1, minimumPaymentDate: billingDate);
         sale.RegisterInvoice("NF-123", billingDate);
@@ -150,7 +150,7 @@ public sealed class SaleTests
             Guid.NewGuid(),
             billingDate.ToDateTime(new TimeOnly(12, 0)),
             TypeSale.SALE,
-            [new SaleItem(Guid.NewGuid(), 1, 10m)],
+            [TestSaleItem.Create(10m, 1)],
             10m);
         sale.ConfigurePaymentTerms(2, billingDate, 3, minimumPaymentDate: billingDate);
         sale.RegisterInvoice("NF-123", billingDate);
@@ -210,7 +210,7 @@ public sealed class SaleTests
             Guid.NewGuid(),
             DateTime.UtcNow,
             TypeSale.SALE,
-            [new SaleItem(Guid.NewGuid(), 1, 25m)],
+            [TestSaleItem.Create(25m, 1)],
             10m);
 
         Action action = () => sale.ConfigurePaymentTerms(
@@ -233,7 +233,7 @@ public sealed class SaleTests
             Guid.NewGuid(),
             billingDate.ToDateTime(new TimeOnly(12, 0)),
             TypeSale.SALE,
-            [new SaleItem(Guid.NewGuid(), 1, 25m)],
+            [TestSaleItem.Create(25m, 1)],
             10m);
         DateOnly dueDate = billingDate.AddDays(1);
         sale.ConfigurePaymentTerms(1, null, 0, dueDate, billingDate);
@@ -253,7 +253,7 @@ public sealed class SaleTests
             Guid.NewGuid(),
             DateTime.UtcNow,
             TypeSale.FREE_SAMPLE,
-            [new SaleItem(Guid.NewGuid(), 1, 10m)],
+            [TestSaleItem.Create(10m, 1)],
             10m);
 
         Action action = () => sale.RegisterInvoice("NF-123", new DateOnly(2020, 1, 1));
@@ -290,7 +290,7 @@ public sealed class SaleTests
             sale.SellerId,
             DateTime.UtcNow,
             TypeSale.SALE,
-            [new SaleItem(Guid.NewGuid(), 1, 11m)],
+            [TestSaleItem.Create(11m, 1)],
             10m);
 
         action.Should().Throw<DomainException>();
@@ -365,7 +365,7 @@ public sealed class SaleTests
         Guid.NewGuid(),
         DateTime.UtcNow,
         TypeSale.SALE,
-        [new SaleItem(Guid.NewGuid(), 1, amount)],
+        [TestSaleItem.Create(amount, 1)],
         10m);
 
     private static void ConfigureCashPayment(Sale sale) =>

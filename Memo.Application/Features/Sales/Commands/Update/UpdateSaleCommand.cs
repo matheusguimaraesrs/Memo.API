@@ -18,4 +18,5 @@ public sealed record UpdateSaleCommand(
     int? InstallmentIntervalDays = null,
     DateOnly? CashDueDate = null,
     string? InvoiceNumber = null,
-    DateOnly? BillingDate = null) : IRequest<Guid>;
+    DateOnly? BillingDate = null,
+    bool IsFullLoad = false) : IRequest<Guid>;

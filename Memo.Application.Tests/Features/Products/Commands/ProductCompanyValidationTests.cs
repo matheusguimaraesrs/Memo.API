@@ -10,7 +10,7 @@ public sealed class ProductCompanyValidationTests
     public void CreateValidator_MissingCompany_ReturnsValidationError()
     {
         var result = new CreateProductValidator()
-            .Validate(new CreateProductCommand("Produto", null, 10m, null));
+            .Validate(new CreateProductCommand("1", "5kg", "Produto", null, 25m, null));
 
         result.Errors.Should().ContainSingle(error =>
             error.PropertyName == nameof(CreateProductCommand.CompanyId) &&
@@ -21,7 +21,7 @@ public sealed class ProductCompanyValidationTests
     public void UpdateValidator_MissingCompany_ReturnsValidationError()
     {
         var result = new UpdateProductValidator()
-            .Validate(new UpdateProductCommand(Guid.NewGuid(), "Produto", null, 10m, null));
+            .Validate(new UpdateProductCommand(Guid.NewGuid(), "1", "5kg", "Produto", null, 25m, null));
 
         result.Errors.Should().ContainSingle(error =>
             error.PropertyName == nameof(UpdateProductCommand.CompanyId) &&

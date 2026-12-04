@@ -19,10 +19,15 @@ internal sealed class CreateProductCommandHandler(
         if (company is null)
             throw new EntityNotFoundException<Company>();
 
+        if (await repository.CodeExistsAsync(companyId, request.Code, null, ct))
+            throw new DomainException("Já existe um produto com este código nesta empresa.");
+
         Product product = new Product(
-            request.Name, 
-            request.Description, 
-            request.UnitPrice, 
+            request.Code,
+            request.Line,
+            request.Name,
+            request.Description,
+            request.WeightKg,
             companyId);
 
         repository.Add(product);

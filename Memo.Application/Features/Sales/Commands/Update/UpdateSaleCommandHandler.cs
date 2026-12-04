@@ -11,6 +11,7 @@ namespace Memo.Application.Features.Sales.Commands.Update;
 internal sealed class UpdateSaleCommandHandler(
     ISaleRepository repository,
     IProductRepository productRepository,
+    IPriceTableRepository priceTableRepository,
     ICustomerRepository customerRepository,
     ICompanyRepository companyRepository,
     ISellerRepository sellerRepository,
@@ -43,6 +44,7 @@ internal sealed class UpdateSaleCommandHandler(
             request.Items,
             request.CompanyId,
             productRepository,
+            priceTableRepository,
             ct,
             request.CompanyId == sale.CompanyId ? sale.Items : null);
 
@@ -53,7 +55,8 @@ internal sealed class UpdateSaleCommandHandler(
             request.SaleDate,
             request.TypeSale,
             items,
-            company.CommissionPercentage);
+            company.CommissionPercentage,
+            request.IsFullLoad);
 
         bool wantsInstallmentPayment = request.IsInstallmentPayment ??
             (request.InstallmentCount.HasValue

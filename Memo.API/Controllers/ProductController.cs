@@ -14,7 +14,7 @@ public sealed class ProductController(IMediator mediator) : ControllerBase
 {
     [HttpGet]
     [EndpointSummary("Listar produtos paginado")]
-    [EndpointDescription("Retorna uma lista paginada de produtos ativos, com pesquisa por nome ou descrição e filtro por empresa.")]
+    [EndpointDescription("Retorna uma lista paginada de produtos ativos, com pesquisa por código, linha, nome ou descrição e filtro por empresa.")]
     public async Task<IActionResult> GetAllPaged(
         [FromQuery] int page = 1,
         [FromQuery] int pageSize = 10,

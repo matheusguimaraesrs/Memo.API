@@ -12,6 +12,8 @@ internal sealed class SaleConfiguration : IEntityTypeConfiguration<Sale>
         builder.HasKey(sale => sale.Id);
         builder.Property(sale => sale.Amount).IsRequired().HasPrecision(12, 2);
         builder.Property(sale => sale.Commission).IsRequired().HasPrecision(12, 2);
+        builder.Property(sale => sale.IsFullLoad).IsRequired();
+        builder.Property(sale => sale.TotalWeightKg).IsRequired().HasPrecision(18, 3);
         builder.Property(sale => sale.SaleDate).IsRequired();
         builder.Property(sale => sale.TypeSale).IsRequired();
         builder.Property(sale => sale.InstallmentCount).IsRequired().HasDefaultValue(1);

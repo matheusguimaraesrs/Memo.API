@@ -19,4 +19,6 @@ public sealed record SaleResponse(
     InvoiceResponse? Invoice,
     bool IsOverdue,
     bool IsPartiallyPaid,
-    bool IsPaid);
+    bool IsPaid,
+    bool IsFullLoad,
+    decimal TotalWeightKg);

@@ -1,3 +1,4 @@
+using Memo.Application.Tests;
 using FluentAssertions;
 using Memo.Application.Features.Invoices.Commands.Register;
 using Memo.Domain.Common;
@@ -22,7 +23,7 @@ public sealed class RegisterInvoiceCommandHandlerTests
             Guid.NewGuid(),
             DateTime.UtcNow,
             TypeSale.SALE,
-            [new SaleItem(Guid.NewGuid(), 1, 10m)],
+            [TestSaleItem.Create(10m, 1)],
             10m);
         DateOnly firstDueDate = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(1);
         sale.ConfigurePaymentTerms(3, firstDueDate, 7);

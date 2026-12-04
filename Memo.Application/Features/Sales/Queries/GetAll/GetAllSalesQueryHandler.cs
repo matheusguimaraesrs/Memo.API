@@ -46,5 +46,7 @@ internal sealed class GetAllSalesQueryHandler(ISaleRepository repository)
                 sale.Invoice.BillingDate),
         sale.IsOverdue,
         sale.IsPartiallyPaid,
-        sale.IsPaid);
+        sale.IsPaid,
+        sale.IsFullLoad,
+        sale.TotalWeightKg);
 }

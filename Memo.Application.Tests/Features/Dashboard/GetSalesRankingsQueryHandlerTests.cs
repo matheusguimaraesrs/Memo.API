@@ -1,3 +1,4 @@
+using Memo.Application.Tests;
 using FluentAssertions;
 using Memo.Application.Features.Dashboard.Queries.GetSalesRankings;
 using Memo.Domain.Entities;
@@ -16,12 +17,13 @@ public sealed class GetSalesRankingsQueryHandlerTests
         var companies = Substitute.For<ICompanyRepository>();
         var customers = Substitute.For<ICustomerRepository>();
         var products = Substitute.For<IProductRepository>();
-        Guid bigCompany = Guid.NewGuid(), smallCompany = Guid.NewGuid(), product = Guid.NewGuid();
+        Guid bigCompany = Guid.NewGuid(), smallCompany = Guid.NewGuid();
+        Product product = TestSaleItem.Product();
         Guid[] customerIds = Enumerable.Range(0, 6).Select(_ => Guid.NewGuid()).ToArray();
         // Seis clientes com valores 60, 50, 40, 30, 20 e 10.
         Sale[] billed = customerIds.Select((customerId, index) => new Sale(
             customerId, index == 0 ? bigCompany : smallCompany, Guid.NewGuid(), DateTime.UtcNow, TypeSale.SALE,
-            [new SaleItem(product, 6 - index, 10m)], 10m)).ToArray();
+            [TestSaleItem.Create(10m, 6 - index, product)], 10m)).ToArray();
         sales.GetBilledBetweenWithItemsAsync(Arg.Any<DateOnly>(), Arg.Any<DateOnly>(), Arg.Any<CancellationToken>())
             .Returns(billed);
         companies.GetByIdsIncludingDeletedAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())

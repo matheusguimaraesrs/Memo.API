@@ -1,3 +1,4 @@
+using Memo.Infra.Tests;
 using FluentAssertions;
 using Memo.Domain.Entities;
 using Memo.Domain.Enums;
@@ -22,7 +23,7 @@ public sealed class SaleRepositoryTests
         var sale = new Sale(
             Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(),
             new DateTime(2020, 1, 1, 12, 0, 0, DateTimeKind.Utc), TypeSale.SALE,
-            [new SaleItem(Guid.NewGuid(), 1, 10m)], 10m);
+            [TestSaleItem.Create(10m, 1)], 10m);
         sale.ConfigurePaymentTerms(1, null, 0, new DateOnly(2027, 1, 1));
         if (billingDate is not null)
             sale.RegisterInvoice("NF-1", DateOnly.Parse(billingDate, System.Globalization.CultureInfo.InvariantCulture));
@@ -52,7 +53,7 @@ public sealed class SaleRepositoryTests
         DateOnly today = new(2026, 6, 15);
         var sale = new Sale(
             Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), new DateTime(2020, 1, 1, 12, 0, 0, DateTimeKind.Utc), TypeSale.SALE,
-            [new SaleItem(Guid.NewGuid(), 1, 10m)], 10m);
+            [TestSaleItem.Create(10m, 1)], 10m);
         sale.ConfigurePaymentTerms(1, null, 0, today.AddDays(dueInDays));
         if (invoiced)
             sale.RegisterInvoice("NF-1", new DateOnly(2020, 1, 1));
@@ -77,7 +78,7 @@ public sealed class SaleRepositoryTests
             Guid.NewGuid(),
             DateTime.UtcNow,
             TypeSale.SALE,
-            [new SaleItem(Guid.NewGuid(), 1, 10m)],
+            [TestSaleItem.Create(10m, 1)],
             10m);
 
         repository.Add(sale);

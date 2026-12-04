@@ -13,6 +13,8 @@ public interface IProductRepository
         CancellationToken ct);
     Task<IReadOnlyList<Product>> GetByIdsIncludingDeletedAsync(IReadOnlyCollection<Guid> ids, CancellationToken ct);
     Task<Product?> GetByIdAsync(Guid id, CancellationToken ct);
+    Task<IReadOnlyList<Product>> GetByCompanyIdAsync(Guid companyId, CancellationToken ct);
+    Task<bool> CodeExistsAsync(Guid companyId, string code, Guid? ignoredProductId, CancellationToken ct);
     Product Add(Product product);
     Product Update(Product product);
     Product Delete(Product product);

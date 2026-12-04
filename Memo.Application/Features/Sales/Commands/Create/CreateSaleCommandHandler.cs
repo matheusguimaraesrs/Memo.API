@@ -11,6 +11,7 @@ namespace Memo.Application.Features.Sales.Commands.Create;
 internal sealed class CreateSaleCommandHandler(
     ISaleRepository repository,
     IProductRepository productRepository,
+    IPriceTableRepository priceTableRepository,
     ICustomerRepository customerRepository,
     ICompanyRepository companyRepository,
     ISellerRepository sellerRepository,
@@ -33,6 +34,7 @@ internal sealed class CreateSaleCommandHandler(
             request.Items,
             request.CompanyId,
             productRepository,
+            priceTableRepository,
             ct);
         Sale sale = new Sale(
             request.CustomerId,
@@ -41,7 +43,8 @@ internal sealed class CreateSaleCommandHandler(
             request.SaleDate,
             request.TypeSale,
             items,
-            company.CommissionPercentage);
+            company.CommissionPercentage,
+            request.IsFullLoad);
 
         int installmentCount = request.InstallmentCount ?? 1;
         DateOnly? cashDueDate = request.TypeSale == TypeSale.SALE && installmentCount == 1

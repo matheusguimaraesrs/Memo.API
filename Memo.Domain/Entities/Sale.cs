@@ -16,6 +16,8 @@ public sealed class Sale : AuditableEntity
     public TypeSale TypeSale { get; private set; }
     public decimal Amount { get; private set; }
     public decimal Commission { get; private set; }
+    public bool IsFullLoad { get; private set; }
+    public decimal TotalWeightKg { get; private set; }
     public int InstallmentCount { get; private set; } = 1;
     public DateOnly? FirstInstallmentDueDate { get; private set; }
     public int InstallmentIntervalDays { get; private set; }
@@ -39,7 +41,8 @@ public sealed class Sale : AuditableEntity
         DateTime saleDate,
         TypeSale typeSale,
         IReadOnlyCollection<SaleItem> items,
-        decimal commissionPercentage)
+        decimal commissionPercentage,
+        bool isFullLoad = false)
     {
         Validate(customerId, companyId, sellerId, saleDate, typeSale, items, commissionPercentage);
         CustomerId = customerId;
@@ -47,6 +50,7 @@ public sealed class Sale : AuditableEntity
         SellerId = sellerId;
         SaleDate = saleDate;
         TypeSale = typeSale;
+        IsFullLoad = isFullLoad;
         ReplaceItems(items);
         Commission = CalculateCommission(typeSale, Amount, commissionPercentage);
     }
@@ -58,10 +62,11 @@ public sealed class Sale : AuditableEntity
         DateTime saleDate,
         TypeSale typeSale,
         IReadOnlyCollection<SaleItem> items,
-        decimal commissionPercentage)
+        decimal commissionPercentage,
+        bool isFullLoad = false)
     {
         Validate(customerId, companyId, sellerId, saleDate, typeSale, items, commissionPercentage);
-        decimal updatedAmount = CalculateAmount(typeSale, items);
+        decimal updatedAmount = CalculateAmount(typeSale, items, isFullLoad);
         bool amountChanged = updatedAmount != Amount;
         if (_installments.Any(installment => installment.IsPaid) && updatedAmount != Amount)
             throw new DomainException(
@@ -81,6 +86,7 @@ public sealed class Sale : AuditableEntity
         SellerId = sellerId;
         SaleDate = saleDate;
         TypeSale = typeSale;
+        IsFullLoad = isFullLoad;
         ReplaceItems(items);
         Commission = CalculateCommission(typeSale, Amount, commissionPercentage);
         if (amountChanged)
@@ -216,15 +222,17 @@ public sealed class Sale : AuditableEntity
 
     private void ReplaceItems(IReadOnlyCollection<SaleItem> items)
     {
-        decimal amount = CalculateAmount(TypeSale, items);
+        decimal amount = CalculateAmount(TypeSale, items, IsFullLoad);
         if (amount > 9_999_999_999.99m)
             throw new DomainException("O valor total da venda excede o limite permitido.");
 
+        decimal totalWeight = CalculateWeight(items);
         foreach (SaleItem item in items)
-            item.AssignToSale(Id);
+            item.AssignToSale(Id, item.PriceFor(totalWeight, IsFullLoad));
 
         _items.Clear();
         _items.AddRange(items);
+        TotalWeightKg = totalWeight;
         Amount = amount;
     }
 
@@ -296,11 +304,15 @@ public sealed class Sale : AuditableEntity
             throw new DomainException("A data do pagamento não pode ser anterior à data de faturamento.");
     }
 
-    private static decimal CalculateAmount(TypeSale typeSale, IEnumerable<SaleItem> items)
+    private static decimal CalculateWeight(IEnumerable<SaleItem> items) =>
+        items.Sum(item => item.TotalWeightKg);
+
+    private static decimal CalculateAmount(TypeSale typeSale, IReadOnlyCollection<SaleItem> items, bool isFullLoad)
     {
         if (typeSale == TypeSale.FREE_SAMPLE)
             return 0m;
-        return items.Sum(item => item.Quantity * item.UnitPrice);
+        decimal totalWeight = CalculateWeight(items);
+        return items.Sum(item => item.Quantity * item.PriceFor(totalWeight, isFullLoad));
     }
 
     private static decimal CalculateCommission(TypeSale typeSale, decimal amount, decimal commissionPercentage)

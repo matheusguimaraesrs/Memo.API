@@ -17,6 +17,8 @@ public sealed class AppDbContext : DbContext
     public DbSet<Company> Companies => Set<Company>();
     public DbSet<Customer> Customers => Set<Customer>();
     public DbSet<Product> Products => Set<Product>();
+    public DbSet<PriceTable> PriceTables => Set<PriceTable>();
+    public DbSet<PriceTableItem> PriceTableItems => Set<PriceTableItem>();
     public DbSet<Sale> Sales => Set<Sale>();
     public DbSet<SaleItem> SaleItems => Set<SaleItem>();
     public DbSet<Installment> Installments => Set<Installment>();

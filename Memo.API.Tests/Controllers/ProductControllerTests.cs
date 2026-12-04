@@ -46,7 +46,7 @@ public sealed class ProductControllerTests
     public async Task GetById_Should_Return_Ok()
     {
         var id = Guid.NewGuid();
-        var response = new ProductResponse(id, "Test Product", "Description", 10m, Guid.NewGuid());
+        var response = new ProductResponse(id, "1", "5kg", "Test Product", "Description", 25m, Guid.NewGuid());
         _mediator.SendAsync(Arg.Any<GetProductByIdQuery>(), Arg.Any<CancellationToken>())
             .Returns(response);
 
@@ -63,7 +63,7 @@ public sealed class ProductControllerTests
     public async Task Create_Should_Return_CreatedAtAction_With_Created_Id()
     {
         var id = Guid.NewGuid();
-        var command = new CreateProductCommand("Test Product", null, 10m, Guid.NewGuid());
+        var command = new CreateProductCommand("1", "5kg", "Test Product", null, 25m, Guid.NewGuid());
         _mediator.SendAsync(command, Arg.Any<CancellationToken>()).Returns(id);
 
         var result = await _controller.Create(command);
@@ -81,6 +81,8 @@ public sealed class ProductControllerTests
         var id = Guid.NewGuid();
         var command = new UpdateProductCommand(
             Guid.NewGuid(),
+            "1",
+            "5kg",
             "Updated Product",
             null,
             25m,

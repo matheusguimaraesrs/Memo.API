@@ -1,3 +1,4 @@
+using Memo.Application.Tests;
 using FluentAssertions;
 using Memo.Application.Features.Sales.Commands;
 using Memo.Application.Features.Sales.Commands.Update;
@@ -14,6 +15,7 @@ public sealed class UpdateSaleCommandHandlerTests
 {
     private readonly ISaleRepository _saleRepository = Substitute.For<ISaleRepository>();
     private readonly IProductRepository _productRepository = Substitute.For<IProductRepository>();
+    private readonly IPriceTableRepository _priceTableRepository = Substitute.For<IPriceTableRepository>();
     private readonly ICustomerRepository _customerRepository = Substitute.For<ICustomerRepository>();
     private readonly ICompanyRepository _companyRepository = Substitute.For<ICompanyRepository>();
     private readonly ISellerRepository _sellerRepository = Substitute.For<ISellerRepository>();
@@ -28,14 +30,15 @@ public sealed class UpdateSaleCommandHandlerTests
                 "01001000", "100", "Main Street", "Downtown", "São Paulo", BrazilianState.SP));
         var company = new Company("Company", 10m);
         var seller = new Seller("Seller", "seller.login", "password");
-        Guid productId = Guid.NewGuid();
+        SaleItem item = TestSaleItem.Create(25m);
+        Guid productId = item.ProductId;
         var sale = new Sale(
             customer.Id,
             company.Id,
             seller.Id,
             DateTime.UtcNow,
             TypeSale.SALE,
-            [new SaleItem(productId, 1, 25m)],
+            [item],
             company.CommissionPercentage);
         Sale? updatedSale = null;
 
@@ -49,6 +52,7 @@ public sealed class UpdateSaleCommandHandlerTests
         var handler = new UpdateSaleCommandHandler(
             _saleRepository,
             _productRepository,
+            _priceTableRepository,
             _customerRepository,
             _companyRepository,
             _sellerRepository,
@@ -171,14 +175,15 @@ public sealed class UpdateSaleCommandHandlerTests
                 "01001000", "100", "Main Street", "Downtown", "São Paulo", BrazilianState.SP));
         var company = new Company("Company", 10m);
         var seller = new Seller("Seller", "seller.login", "password");
-        Guid productId = Guid.NewGuid();
+        SaleItem item = TestSaleItem.Create(25m);
+        Guid productId = item.ProductId;
         var sale = new Sale(
             customer.Id,
             company.Id,
             seller.Id,
             DateTime.UtcNow,
             TypeSale.SALE,
-            [new SaleItem(productId, 1, 25m)],
+            [item],
             company.CommissionPercentage);
         ConfigureReferences(sale, customer, company, seller);
         var handler = CreateHandler();
@@ -212,6 +217,7 @@ public sealed class UpdateSaleCommandHandlerTests
         new(
             _saleRepository,
             _productRepository,
+            _priceTableRepository,
             _customerRepository,
             _companyRepository,
             _sellerRepository,
@@ -238,14 +244,15 @@ public sealed class UpdateSaleCommandHandlerTests
                 "01001000", "100", "Main Street", "Downtown", "São Paulo", BrazilianState.SP));
         company = new Company("Company", 10m);
         seller = new Seller("Seller", "seller.login", "password");
-        productId = Guid.NewGuid();
+        SaleItem item = TestSaleItem.Create(25m);
+        productId = item.ProductId;
         var sale = new Sale(
             customer.Id,
             company.Id,
             seller.Id,
             DateTime.UtcNow,
             TypeSale.SALE,
-            [new SaleItem(productId, 1, 25m)],
+            [item],
             company.CommissionPercentage);
         sale.ConfigurePaymentTerms(
             2,

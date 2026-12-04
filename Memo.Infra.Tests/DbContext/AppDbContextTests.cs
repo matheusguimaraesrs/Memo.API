@@ -1,3 +1,4 @@
+using Memo.Infra.Tests;
 using FluentAssertions;
 using Memo.Domain.Entities;
 using Memo.Domain.Enums;
@@ -112,7 +113,7 @@ public sealed class AppDbContextTests
 
         var company = new Company("Test company", 10m);
         var seller = new Seller("Test seller", "test.login", "test-password");
-        var product = new Product("Test product", null, 25m, company.Id);
+        var product = TestSaleItem.Product(company.Id);
         var customer = new Customer(
             "Test customer",
             "11222333000181", "21987654321", new Address("01001000", "100", "Main Street", "Downtown", "São Paulo", BrazilianState.SP));
@@ -122,7 +123,7 @@ public sealed class AppDbContextTests
             seller.Id,
             DateTime.UtcNow,
             TypeSale.SALE,
-            [new SaleItem(product.Id, 4, product.UnitPrice)],
+            [TestSaleItem.Create(25m, 4, product)],
             10m);
 
         await context.AddRangeAsync(company, seller, customer, product, sale);
@@ -154,14 +155,14 @@ public sealed class AppDbContextTests
         var customer = new Customer(
             "Test customer",
             "11222333000181", "21987654321", new Address("01001000", "100", "Main Street", "Downtown", "São Paulo", BrazilianState.SP));
-        var product = new Product("Test product", null, 25m, company.Id);
+        var product = TestSaleItem.Product(company.Id);
         var sale = new Sale(
             customer.Id,
             company.Id,
             seller.Id,
             DateTime.UtcNow,
             TypeSale.SALE,
-            [new SaleItem(product.Id, 1, product.UnitPrice)],
+            [TestSaleItem.Create(25m, 1, product)],
             company.CommissionPercentage);
         SaleItem saleItem = sale.Items.Single();
 
@@ -187,14 +188,14 @@ public sealed class AppDbContextTests
         var customer = new Customer(
             "Test customer",
             "11222333000181", "21987654321", new Address("01001000", "100", "Main Street", "Downtown", "São Paulo", BrazilianState.SP));
-        var product = new Product("Test product", null, 25m, company.Id);
+        var product = TestSaleItem.Product(company.Id);
         var sale = new Sale(
             customer.Id,
             company.Id,
             seller.Id,
             DateTime.UtcNow,
             TypeSale.SALE,
-            [new SaleItem(product.Id, 2, product.UnitPrice)],
+            [TestSaleItem.Create(25m, 2, product)],
             company.CommissionPercentage);
 
         await context.AddRangeAsync(company, seller, customer, product, sale);
@@ -210,7 +211,7 @@ public sealed class AppDbContextTests
             seller.Id,
             DateTime.UtcNow,
             TypeSale.SALE,
-            [new SaleItem(product.Id, 4, product.UnitPrice)],
+            [TestSaleItem.Create(25m, 4, product)],
             company.CommissionPercentage);
         context.Entry(trackedSale).State = EntityState.Modified;
         foreach (SaleItem item in trackedSale.Items)

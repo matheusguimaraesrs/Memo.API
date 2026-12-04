@@ -13,13 +13,17 @@ public sealed class ProductRepositoryTests
     private static Product CreateProduct(
         string name = "Test product",
         string description = "Test description",
-        decimal unitPrice = 10m,
-        Guid? companyId = null)
+        decimal weightKg = 25m,
+        Guid? companyId = null,
+        string code = "1",
+        string line = "Linha")
     {
         return new Product(
+            code,
+            line,
             name,
             description,
-            unitPrice,
+            weightKg,
             companyId ?? Guid.NewGuid());
     }
 
@@ -142,9 +146,11 @@ public sealed class ProductRepositoryTests
 
         Guid updatedCompanyId = Guid.NewGuid();
         product.Update(
+            "2",
+            "5kg",
             "Updated product",
             "Updated description",
-            25m,
+            5m,
             updatedCompanyId);
         repository.Update(product);
         await context.SaveChangesAsync(CancellationToken.None);
@@ -156,7 +162,8 @@ public sealed class ProductRepositoryTests
         updatedProduct.Should().NotBeNull();
         updatedProduct!.Name.Should().Be("Updated product");
         updatedProduct.Description.Should().Be("Updated description");
-        updatedProduct.UnitPrice.Should().Be(25m);
+        updatedProduct.WeightKg.Should().Be(5m);
+        updatedProduct.Code.Should().Be("2");
         updatedProduct.CompanyId.Should().Be(updatedCompanyId);
     }
 

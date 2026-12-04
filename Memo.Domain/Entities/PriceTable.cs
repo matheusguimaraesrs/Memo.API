@@ -1,0 +1,76 @@
+using Memo.Domain.Common;
+using Memo.Domain.Exceptions;
+using Memo.Domain.ValueObjects;
+
+namespace Memo.Domain.Entities;
+
+/// <summary>Tabela de preços vigente de uma empresa.</summary>
+public sealed class PriceTable : AuditableEntity
+{
+    private readonly List<PriceTableItem> _items = [];
+
+    public Guid CompanyId { get; private set; }
+    public string Name { get; private set; } = null!;
+    public DateOnly ReferenceMonth { get; private set; }
+    public decimal[] TierStartsKg { get; private set; } = [];
+    public IReadOnlyCollection<PriceTableItem> Items => _items.AsReadOnly();
+
+    private PriceTable() { }
+
+    public PriceTable(
+        Guid companyId,
+        string name,
+        DateOnly referenceMonth,
+        IReadOnlyList<decimal> tierStartsKg,
+        IReadOnlyCollection<PriceTableEntry> entries)
+    {
+        if (companyId == Guid.Empty)
+            throw new DomainException("A empresa é obrigatória.");
+        CompanyId = companyId;
+        Update(name, referenceMonth, tierStartsKg, entries);
+    }
+
+    public void Update(
+        string name,
+        DateOnly referenceMonth,
+        IReadOnlyList<decimal> tierStartsKg,
+        IReadOnlyCollection<PriceTableEntry> entries)
+    {
+        if (string.IsNullOrWhiteSpace(name) || name.Trim().Length > 100)
+            throw new DomainException("O nome da tabela é obrigatório e deve ter no máximo 100 caracteres.");
+        if (referenceMonth == default)
+            throw new DomainException("O mês de referência é obrigatório.");
+        PriceSchedule.ValidateTierStarts(tierStartsKg);
+        if (entries is null || entries.Any(entry => entry is null || entry.ProductId == Guid.Empty))
+            throw new DomainException("Os itens da tabela são inválidos.");
+        if (entries.Select(entry => entry.ProductId).Distinct().Count() != entries.Count)
+            throw new DomainException("Cada produto só pode aparecer uma vez na tabela.");
+
+        // Valida todos os preços antes de alterar qualquer estado.
+        var schedules = entries.ToDictionary(
+            entry => entry.ProductId,
+            entry => new PriceSchedule(tierStartsKg, entry.TierPrices, entry.FullLoadPrice));
+
+        Name = name.Trim();
+        ReferenceMonth = new DateOnly(referenceMonth.Year, referenceMonth.Month, 1);
+        TierStartsKg = tierStartsKg.ToArray();
+
+        _items.RemoveAll(item => !schedules.ContainsKey(item.ProductId));
+        foreach ((Guid productId, PriceSchedule schedule) in schedules)
+        {
+            PriceTableItem? current = _items.FirstOrDefault(item => item.ProductId == productId);
+            if (current is null)
+                _items.Add(new PriceTableItem(Id, productId, schedule));
+            else
+                current.SetPrices(schedule);
+        }
+    }
+
+    public PriceSchedule? FindSchedule(Guid productId)
+    {
+        PriceTableItem? item = _items.FirstOrDefault(entry => entry.ProductId == productId);
+        return item is null ? null : new PriceSchedule(TierStartsKg, item.TierPrices, item.FullLoadPrice);
+    }
+}
+
+public sealed record PriceTableEntry(Guid ProductId, IReadOnlyList<decimal> TierPrices, decimal FullLoadPrice);

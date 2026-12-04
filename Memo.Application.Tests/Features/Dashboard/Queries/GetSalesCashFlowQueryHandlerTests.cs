@@ -1,3 +1,4 @@
+using Memo.Application.Tests;
 using FluentAssertions;
 using Memo.Application.Features.Dashboard.Queries.GetSalesCashFlow;
 using Memo.Domain.Entities;
@@ -15,7 +16,6 @@ public sealed class GetSalesCashFlowQueryHandlerTests
         Guid customerId = Guid.NewGuid();
         Guid companyId = Guid.NewGuid();
         Guid sellerId = Guid.NewGuid();
-        Guid productId = Guid.NewGuid();
         DateOnly today = DateOnly.FromDateTime(DateTime.UtcNow);
         var sale = new Sale(
             customerId,
@@ -23,7 +23,7 @@ public sealed class GetSalesCashFlowQueryHandlerTests
             sellerId,
             DateTime.UtcNow,
             TypeSale.SALE,
-            [new SaleItem(productId, 2, 50m)],
+            [TestSaleItem.Create(50m, 2)],
             10m);
         sale.ConfigurePaymentTerms(2, today.AddDays(1), 30);
         sale.RegisterInvoice("NF-123", today);

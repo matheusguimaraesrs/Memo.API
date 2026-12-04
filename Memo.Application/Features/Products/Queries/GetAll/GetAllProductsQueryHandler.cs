@@ -19,12 +19,7 @@ internal sealed class GetAllProductsQueryHandler(IProductRepository repository)
             ct);
 
         IReadOnlyList<ProductResponse> products = pagedList.Items
-            .Select(product => new ProductResponse(
-                product.Id,
-                product.Name,
-                product.Description,
-                product.UnitPrice,
-                product.CompanyId))
+            .Select(ProductResponse.From)
             .ToList();
 
         return new PagedList<ProductResponse>(

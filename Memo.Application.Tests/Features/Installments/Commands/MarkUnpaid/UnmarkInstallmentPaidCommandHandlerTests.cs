@@ -1,3 +1,4 @@
+using Memo.Application.Tests;
 using FluentAssertions;
 using Memo.Application.Features.Installments.Commands.MarkUnpaid;
 using Memo.Domain.Common;
@@ -22,7 +23,7 @@ public sealed class UnmarkInstallmentPaidCommandHandlerTests
             Guid.NewGuid(),
             DateTime.UtcNow,
             TypeSale.SALE,
-            [new SaleItem(Guid.NewGuid(), 1, 25m)],
+            [TestSaleItem.Create(25m, 1)],
             10m);
         sale.ConfigurePaymentTerms(
             1,

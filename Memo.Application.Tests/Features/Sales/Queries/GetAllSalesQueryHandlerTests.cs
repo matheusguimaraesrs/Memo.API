@@ -1,3 +1,4 @@
+using Memo.Application.Tests;
 using FluentAssertions;
 using Memo.Application.Features.Sales.Queries.GetAll;
 using Memo.Domain.Common;
@@ -33,7 +34,7 @@ public sealed class GetAllSalesQueryHandlerTests
             seller.Id,
             DateTime.UtcNow,
             TypeSale.SALE,
-            [new SaleItem(Guid.NewGuid(), 2, 50m)],
+            [TestSaleItem.Create(50m, 2)],
             company.CommissionPercentage);
         _repository.GetPagedAsync(1, 10, Arg.Any<CancellationToken>())
             .Returns(new PagedList<Sale>([sale], 1, 10, 12));

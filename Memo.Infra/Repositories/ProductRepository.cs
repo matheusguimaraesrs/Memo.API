@@ -25,12 +25,15 @@ internal sealed class ProductRepository(AppDbContext context, IPaginationService
         {
             string term = search.Trim().ToLower();
             query = query.Where(product =>
+                product.Code.ToLower().Contains(term) ||
+                product.Line.ToLower().Contains(term) ||
                 product.Name.ToLower().Contains(term) ||
                 (product.Description != null && product.Description.ToLower().Contains(term)));
         }
 
         query = query
-            .OrderBy(product => product.Name.ToLower())
+            .OrderBy(product => product.Line.ToLower())
+            .ThenBy(product => product.Name.ToLower())
             .ThenBy(product => product.Id);
 
         return await pagination.PaginateAsync(query, page, pageSize, ct);
@@ -49,6 +52,22 @@ internal sealed class ProductRepository(AppDbContext context, IPaginationService
     {
         return await context.Products
             .FirstOrDefaultAsync(product => product.Id == id, ct);
+    }
+
+    public async Task<IReadOnlyList<Product>> GetByCompanyIdAsync(Guid companyId, CancellationToken ct) =>
+        await context.Products
+            .AsNoTracking()
+            .Where(product => product.CompanyId == companyId)
+            .ToListAsync(ct);
+
+    public Task<bool> CodeExistsAsync(Guid companyId, string code, Guid? ignoredProductId, CancellationToken ct)
+    {
+        string normalizedCode = code.Trim().ToLower();
+        return context.Products.AnyAsync(
+            product => product.CompanyId == companyId &&
+                product.Id != ignoredProductId &&
+                product.Code.ToLower() == normalizedCode,
+            ct);
     }
 
     public Product Add(Product product)
