@@ -37,6 +37,17 @@ internal sealed class SaleRepository(AppDbContext context, IPaginationService pa
             .Include(sale => sale.Installments)
             .ToListAsync(ct);
 
+    public async Task<IReadOnlyList<Sale>> GetBilledBetweenWithItemsAsync(
+        DateOnly from,
+        DateOnly to,
+        CancellationToken ct) =>
+        await context.Sales
+            .AsNoTracking()
+            .Where(sale => sale.Invoice != null &&
+                sale.Invoice.BillingDate >= from && sale.Invoice.BillingDate <= to)
+            .Include(sale => sale.Items)
+            .ToListAsync(ct);
+
     public async Task<Sale?> GetByIdAsync(Guid id, CancellationToken ct)
     {
         return await context.Sales

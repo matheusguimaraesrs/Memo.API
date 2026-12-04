@@ -19,6 +19,15 @@ internal sealed class CompanyRepository(AppDbContext context, IPaginationService
         return await pagination.PaginateAsync(query, page, pageSize, ct);
     }
 
+    public async Task<IReadOnlyList<Company>> GetByIdsIncludingDeletedAsync(
+        IReadOnlyCollection<Guid> ids,
+        CancellationToken ct) =>
+        await context.Companies
+            .IgnoreQueryFilters()
+            .AsNoTracking()
+            .Where(company => ids.Contains(company.Id))
+            .ToListAsync(ct);
+
     public async Task<Company?> GetByIdAsync(Guid id, CancellationToken ct)
     {
         return await context.Companies

@@ -11,6 +11,31 @@ namespace Memo.Infra.Tests.Repositories;
 public sealed class SaleRepositoryTests
 {
     [Theory]
+    [InlineData("2025-12-31", false)]
+    [InlineData("2026-01-01", true)]
+    [InlineData("2026-07-01", false)]
+    [InlineData(null, false)]
+    public async Task Should_Return_Sales_Billed_In_Range(string? billingDate, bool expected)
+    {
+        await using var context = DbContextFactory.Create();
+        var repository = new SaleRepository(context, new PaginationService());
+        var sale = new Sale(
+            Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(),
+            new DateTime(2020, 1, 1, 12, 0, 0, DateTimeKind.Utc), TypeSale.SALE,
+            [new SaleItem(Guid.NewGuid(), 1, 10m)], 10m);
+        sale.ConfigurePaymentTerms(1, null, 0, new DateOnly(2027, 1, 1));
+        if (billingDate is not null)
+            sale.RegisterInvoice("NF-1", DateOnly.Parse(billingDate, System.Globalization.CultureInfo.InvariantCulture));
+        repository.Add(sale);
+        await context.SaveChangesAsync(CancellationToken.None);
+
+        var result = await repository.GetBilledBetweenWithItemsAsync(
+            new DateOnly(2026, 1, 1), new DateOnly(2026, 6, 30), CancellationToken.None);
+
+        result.Should().HaveCount(expected ? 1 : 0);
+    }
+
+    [Theory]
     [InlineData(-1, true, false, true)]
     [InlineData(0, true, false, false)]
     [InlineData(1, true, false, false)]

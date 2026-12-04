@@ -36,6 +36,15 @@ internal sealed class ProductRepository(AppDbContext context, IPaginationService
         return await pagination.PaginateAsync(query, page, pageSize, ct);
     }
 
+    public async Task<IReadOnlyList<Product>> GetByIdsIncludingDeletedAsync(
+        IReadOnlyCollection<Guid> ids,
+        CancellationToken ct) =>
+        await context.Products
+            .IgnoreQueryFilters()
+            .AsNoTracking()
+            .Where(product => ids.Contains(product.Id))
+            .ToListAsync(ct);
+
     public async Task<Product?> GetByIdAsync(Guid id, CancellationToken ct)
     {
         return await context.Products
