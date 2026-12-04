@@ -12,7 +12,8 @@ internal sealed class GetAllSalesQueryHandler(ISaleRepository repository)
 {
     public async Task<PagedList<SaleResponse>> HandleAsync(GetAllSalesQuery request, CancellationToken ct)
     {
-        PagedList<Sale> pagedList = await repository.GetPagedAsync(request.Page, request.PageSize, ct);
+        PagedList<Sale> pagedList = await repository.GetPagedAsync(
+            request.Page, request.PageSize, request.From, request.To, ct);
         IReadOnlyList<SaleResponse> sales = pagedList.Items
             .Select(ToResponse)
             .ToList();

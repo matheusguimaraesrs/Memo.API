@@ -50,14 +50,11 @@ public sealed class DashboardController(IMediator mediator) : ControllerBase
 
     [HttpGet("seller-performance")]
     [EndpointSummary("Obter desempenho por vendedor")]
-    [EndpointDescription("Retorna comissão recebida, vendas faturadas e pedidos de cada vendedor no ano ou no mês informado.")]
+    [EndpointDescription("Retorna vendas faturadas e pedidos de cada vendedor no mês corrente.")]
     [ProducesResponseType<SellerPerformanceResponse>(StatusCodes.Status200OK)]
-    public async Task<ActionResult<SellerPerformanceResponse>> GetSellerPerformance(
-        [FromQuery] int? year,
-        [FromQuery] int? month,
-        CancellationToken ct)
+    public async Task<ActionResult<SellerPerformanceResponse>> GetSellerPerformance(CancellationToken ct)
     {
-        SellerPerformanceResponse result = await mediator.SendAsync(new GetSellerPerformanceQuery(year, month), ct);
+        SellerPerformanceResponse result = await mediator.SendAsync(new GetSellerPerformanceQuery(), ct);
         return Ok(result);
     }
 

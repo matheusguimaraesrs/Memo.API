@@ -3,6 +3,7 @@ using Memo.Application.Features.Orders.Commands.Cancel;
 using Memo.Application.Features.Orders.Commands.Create;
 using Memo.Application.Features.Orders.Commands.Update;
 using Memo.Application.Features.Orders.Queries.GetAll;
+using Memo.Application.Features.Orders.Queries.GetYears;
 using Memo.Domain.Enums;
 using Microsoft.AspNetCore.Mvc;
 
@@ -14,14 +15,25 @@ public sealed class OrdersController(IMediator mediator) : ControllerBase
 {
     [HttpGet]
     [EndpointSummary("Listar pedidos paginado")]
-    [EndpointDescription("Retorna os pedidos, do mais recente ao mais antigo, com filtro opcional por situação.")]
+    [EndpointDescription("Retorna os pedidos, do mais recente ao mais antigo, com filtros opcionais por situação e data do pedido.")]
     public async Task<IActionResult> GetAllPaged(
         [FromQuery] int page = 1,
         [FromQuery] int pageSize = 10,
         [FromQuery] OrderStatus? status = null,
+        [FromQuery] DateOnly? from = null,
+        [FromQuery] DateOnly? to = null,
         CancellationToken ct = default)
     {
-        var result = await mediator.SendAsync(new GetAllOrdersQuery(page, pageSize, status), ct);
+        var result = await mediator.SendAsync(new GetAllOrdersQuery(page, pageSize, status, from, to), ct);
+        return Ok(result);
+    }
+
+    [HttpGet("years")]
+    [EndpointSummary("Listar anos com pedido")]
+    [EndpointDescription("Retorna os anos que têm pedido, além do vigente, do mais recente ao mais antigo.")]
+    public async Task<IActionResult> GetYears(CancellationToken ct = default)
+    {
+        var result = await mediator.SendAsync(new GetOrderYearsQuery(), ct);
         return Ok(result);
     }
 

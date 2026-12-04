@@ -7,7 +7,7 @@ using Memo.Domain.IRepositories;
 
 namespace Memo.Application.Features.Dashboard.Queries.GetSellerPerformance;
 
-/// <summary>Comissão recebida, vendas faturadas e pedidos de cada vendedor no ano ou no mês.</summary>
+/// <summary>Vendas faturadas e pedidos de cada vendedor no mês vigente, até hoje.</summary>
 internal sealed class GetSellerPerformanceQueryHandler(
     ISaleRepository saleRepository,
     IOrderRepository orderRepository,
@@ -16,18 +16,8 @@ internal sealed class GetSellerPerformanceQueryHandler(
 {
     public async Task<SellerPerformanceResponse> HandleAsync(GetSellerPerformanceQuery request, CancellationToken ct)
     {
-        DateOnly today = BusinessCalendar.Today;
-        int year = request.Year ?? today.Year;
-        DateOnly start = new(year, request.Month ?? 1, 1);
-        DateOnly end = (request.Month.HasValue ? start.AddMonths(1) : start.AddYears(1)).AddDays(-1);
-        // O período em andamento vai até hoje e é comparado com o mesmo trecho do ano anterior.
-        bool running = start <= today && today <= end;
-        if (running)
-            end = today;
-        DateOnly previousStart = start.AddYears(-1);
-        DateOnly previousEnd = running
-            ? today.AddYears(-1)
-            : (request.Month.HasValue ? previousStart.AddMonths(1) : previousStart.AddYears(1)).AddDays(-1);
+        DateOnly end = BusinessCalendar.Today;
+        DateOnly start = new(end.Year, end.Month, 1);
 
         IReadOnlyList<Sale> allSales = await saleRepository.GetAllWithBillingAsync(ct);
         IReadOnlyList<Order> allOrders = await orderRepository.GetAllAsync(ct);
@@ -48,15 +38,13 @@ internal sealed class GetSellerPerformanceQueryHandler(
                 return new SellerPerformanceEntry(
                     id,
                     null,
-                    PaidCommission.Between(salesBySeller[id], start, end),
-                    PaidCommission.Between(salesBySeller[id], previousStart, previousEnd),
                     billed.Length,
                     billed.Sum(sale => sale.Amount),
                     ordersBySeller[id].Count(order => order.Status != OrderStatus.CANCELLED),
                     ordersBySeller[id].Count(order => order.Status == OrderStatus.CANCELLED));
             })
             // Só aparece quem teve algum movimento no período.
-            .Where(entry => entry.Commission != 0 || entry.Sales > 0 || entry.Orders > 0 || entry.CancelledOrders > 0)
+            .Where(entry => entry.Sales > 0 || entry.Orders > 0 || entry.CancelledOrders > 0)
             .ToArray();
 
         Dictionary<Guid, string> names = totals.Length == 0
@@ -64,19 +52,13 @@ internal sealed class GetSellerPerformanceQueryHandler(
             : (await sellerRepository.GetByIdsIncludingDeletedAsync(totals.Select(entry => entry.Id).ToArray(), ct))
                 .ToDictionary(seller => seller.Id, seller => seller.Name);
 
-        int firstYear = allSales.Select(sale => sale.SaleDate.Year)
-            .Concat(allOrders.Select(order => order.OrderDate.Year))
-            .Append(today.Year)
-            .Min();
-
         return new SellerPerformanceResponse(
-            year,
-            request.Month,
-            firstYear,
+            end.Year,
+            end.Month,
             totals
                 .Select(entry => entry with { Name = names.GetValueOrDefault(entry.Id) })
-                .OrderByDescending(entry => entry.Commission)
-                .ThenByDescending(entry => entry.SalesAmount)
+                .OrderByDescending(entry => entry.SalesAmount)
+                .ThenByDescending(entry => entry.Orders)
                 .ThenBy(entry => entry.Name)
                 .ToArray());
     }

@@ -24,58 +24,47 @@ public sealed class GetSellerPerformanceQueryHandlerTests
     }
 
     [Fact]
-    public async Task HandleAsync_SeparatesSellersAndOrdersThemByPaidCommission()
+    public async Task HandleAsync_SeparatesSellersAndOrdersThemBySoldAmount()
     {
         DateOnly today = BusinessCalendar.Today;
         Seller first = new("Ana", "ana", "senha");
         Seller second = new("Bruno", "bruno", "senha");
-        Sale paid = BilledSale(second.Id, 200m, today);
-        paid.Installments.Single().MarkAsPaid(DateTimeOffset.UtcNow);
-        Sale open = BilledSale(first.Id, 500m, today);
-        sales.GetAllWithBillingAsync(Arg.Any<CancellationToken>()).Returns(new[] { paid, open });
+        Sale smaller = BilledSale(first.Id, 200m, today);
+        Sale bigger = BilledSale(second.Id, 500m, today);
+        sales.GetAllWithBillingAsync(Arg.Any<CancellationToken>()).Returns(new[] { smaller, bigger });
         sellers.GetByIdsIncludingDeletedAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new[] { first, second });
 
-        SellerPerformanceResponse result = await Handle(new GetSellerPerformanceQuery());
+        SellerPerformanceResponse result = await Handle();
 
         result.Year.Should().Be(today.Year);
-        result.Month.Should().BeNull();
+        result.Month.Should().Be(today.Month);
         result.Sellers.Select(entry => entry.Name).Should().Equal("Bruno", "Ana");
-        result.Sellers[0].Commission.Should().Be(20m);
-        result.Sellers[0].SalesAmount.Should().Be(200m);
-        result.Sellers[1].Commission.Should().Be(0);
+        result.Sellers[0].SalesAmount.Should().Be(500m);
+        result.Sellers[1].SalesAmount.Should().Be(200m);
         result.Sellers[1].Sales.Should().Be(1);
     }
 
     [Fact]
-    public async Task HandleAsync_LeavesOutSellersWithoutActivityInTheMonth()
+    public async Task HandleAsync_LeavesOutSellersWithoutActivityInTheCurrentMonth()
     {
         DateOnly today = BusinessCalendar.Today;
-        Sale sale = BilledSale(Guid.NewGuid(), 100m, today);
-        sales.GetAllWithBillingAsync(Arg.Any<CancellationToken>()).Returns(new[] { sale });
-        DateOnly other = today.AddMonths(-2);
+        Sale previousMonth = BilledSale(Guid.NewGuid(), 100m, today.AddDays(-today.Day));
+        sales.GetAllWithBillingAsync(Arg.Any<CancellationToken>()).Returns(new[] { previousMonth });
 
-        SellerPerformanceResponse result = await Handle(new GetSellerPerformanceQuery(other.Year, other.Month));
+        SellerPerformanceResponse result = await Handle();
 
-        result.Month.Should().Be(other.Month);
         result.Sellers.Should().BeEmpty();
     }
 
-    [Theory]
-    [InlineData(0)]
-    [InlineData(13)]
-    public void Validator_RejectsAnInvalidMonth(int month)
-    {
-        new GetSellerPerformanceValidator().Validate(new GetSellerPerformanceQuery(2026, month)).IsValid.Should().BeFalse();
-    }
-
-    private Task<SellerPerformanceResponse> Handle(GetSellerPerformanceQuery query) =>
-        new GetSellerPerformanceQueryHandler(sales, orders, sellers).HandleAsync(query, CancellationToken.None);
+    private Task<SellerPerformanceResponse> Handle() =>
+        new GetSellerPerformanceQueryHandler(sales, orders, sellers)
+            .HandleAsync(new GetSellerPerformanceQuery(), CancellationToken.None);
 
     private static Sale BilledSale(Guid sellerId, decimal unitPrice, DateOnly billingDate)
     {
         Sale sale = new(
-            Guid.NewGuid(), Guid.NewGuid(), sellerId, DateTime.UtcNow.AddDays(-1), TypeSale.SALE,
+            Guid.NewGuid(), Guid.NewGuid(), sellerId, billingDate.AddDays(-1).ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc), TypeSale.SALE,
             [TestSaleItem.Create(unitPrice)], 10m);
         sale.ConfigurePaymentTerms(1, null, 0, billingDate);
         sale.RegisterInvoice("NF", billingDate);

@@ -4,6 +4,7 @@ using Memo.Application.Features.Sales.Commands.Create;
 using Memo.Application.Features.Sales.Commands.Delete;
 using Memo.Application.Features.Sales.Commands.Update;
 using Memo.Application.Features.Sales.Queries.GetAll;
+using Memo.Application.Features.Sales.Queries.GetYears;
 using Memo.Application.Features.Sales.Queries.GetById;
 using Microsoft.AspNetCore.Mvc;
 
@@ -15,13 +16,15 @@ public sealed class SalesController(IMediator mediator) : ControllerBase
 {
     [HttpGet]
     [EndpointSummary("Listar vendas paginado")]
-    [EndpointDescription("Retorna uma lista paginada de vendas.")]
+    [EndpointDescription("Retorna uma lista paginada de vendas, com filtro opcional pela data da venda.")]
     public async Task<IActionResult> GetAllPaged(
         [FromQuery] int page = 1,
         [FromQuery] int pageSize = 10,
+        [FromQuery] DateOnly? from = null,
+        [FromQuery] DateOnly? to = null,
         CancellationToken ct = default)
     {
-        var result = await mediator.SendAsync(new GetAllSalesQuery(page, pageSize), ct);
+        var result = await mediator.SendAsync(new GetAllSalesQuery(page, pageSize, from, to), ct);
         return Ok(result);
     }
 
@@ -31,6 +34,15 @@ public sealed class SalesController(IMediator mediator) : ControllerBase
     public async Task<IActionResult> GetById(Guid id, CancellationToken ct = default)
     {
         var result = await mediator.SendAsync(new GetSaleByIdQuery(id), ct);
+        return Ok(result);
+    }
+
+    [HttpGet("years")]
+    [EndpointSummary("Listar anos com venda")]
+    [EndpointDescription("Retorna os anos que têm venda, além do vigente, do mais recente ao mais antigo.")]
+    public async Task<IActionResult> GetYears(CancellationToken ct = default)
+    {
+        var result = await mediator.SendAsync(new GetSaleYearsQuery(), ct);
         return Ok(result);
     }
 

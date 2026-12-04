@@ -9,17 +9,39 @@ namespace Memo.Infra.Repositories;
 
 internal sealed class SaleRepository(AppDbContext context, IPaginationService pagination) : ISaleRepository
 {
-    public async Task<PagedList<Sale>> GetPagedAsync(int page, int pageSize, CancellationToken ct)
+    public async Task<PagedList<Sale>> GetPagedAsync(
+        int page,
+        int pageSize,
+        DateOnly? from,
+        DateOnly? to,
+        CancellationToken ct)
     {
         IQueryable<Sale> query = context.Sales
             .AsNoTracking()
             .Include(sale => sale.Invoice)
-            .Include(sale => sale.Installments)
+            .Include(sale => sale.Installments);
+
+        if (from.HasValue)
+        {
+            DateTime start = from.Value.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
+            query = query.Where(sale => sale.SaleDate >= start);
+        }
+
+        if (to.HasValue)
+        {
+            DateTime end = to.Value.ToDateTime(TimeOnly.MaxValue, DateTimeKind.Utc);
+            query = query.Where(sale => sale.SaleDate <= end);
+        }
+
+        query = query
             .OrderBy(sale => sale.CreatedAt)
             .ThenBy(sale => sale.Id);
 
         return await pagination.PaginateAsync(query, page, pageSize, ct);
     }
+
+    public async Task<IReadOnlyList<int>> GetYearsAsync(CancellationToken ct) =>
+        await context.Sales.Select(sale => sale.SaleDate.Year).Distinct().ToListAsync(ct);
 
     public async Task<IReadOnlyList<Sale>> GetInvoicedWithInstallmentsAsync(CancellationToken ct) =>
         await context.Sales

@@ -13,7 +13,8 @@ internal sealed class GetAllOrdersQueryHandler(
 {
     public async Task<PagedList<OrderResponse>> HandleAsync(GetAllOrdersQuery request, CancellationToken ct)
     {
-        PagedList<Order> orders = await repository.GetPagedAsync(request.Page, request.PageSize, request.Status, ct);
+        PagedList<Order> orders = await repository.GetPagedAsync(
+            request.Page, request.PageSize, request.Status, request.From, request.To, ct);
         var responses = await OrderResponseFactory.CreateAsync(
             orders.Items.ToList(), productRepository, priceTableRepository, ct);
         return new PagedList<OrderResponse>(responses, orders.Page, orders.PageSize, orders.TotalItems);

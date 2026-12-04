@@ -36,7 +36,7 @@ public sealed class GetAllSalesQueryHandlerTests
             TypeSale.SALE,
             [TestSaleItem.Create(50m, 2)],
             company.CommissionPercentage);
-        _repository.GetPagedAsync(1, 10, Arg.Any<CancellationToken>())
+        _repository.GetPagedAsync(1, 10, null, null, Arg.Any<CancellationToken>())
             .Returns(new PagedList<Sale>([sale], 1, 10, 12));
 
         var result = await _handler.HandleAsync(new GetAllSalesQuery(1, 10), CancellationToken.None);

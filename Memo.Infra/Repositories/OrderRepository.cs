@@ -14,6 +14,8 @@ internal sealed class OrderRepository(AppDbContext context, IPaginationService p
         int page,
         int pageSize,
         OrderStatus? status,
+        DateOnly? from,
+        DateOnly? to,
         CancellationToken ct)
     {
         IQueryable<Order> query = context.Orders
@@ -22,6 +24,18 @@ internal sealed class OrderRepository(AppDbContext context, IPaginationService p
 
         if (status.HasValue)
             query = query.Where(order => order.Status == status.Value);
+
+        if (from.HasValue)
+        {
+            DateTime start = from.Value.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
+            query = query.Where(order => order.OrderDate >= start);
+        }
+
+        if (to.HasValue)
+        {
+            DateTime end = to.Value.ToDateTime(TimeOnly.MaxValue, DateTimeKind.Utc);
+            query = query.Where(order => order.OrderDate <= end);
+        }
 
         query = query
             .OrderByDescending(order => order.CreatedAt)
@@ -56,6 +70,9 @@ internal sealed class OrderRepository(AppDbContext context, IPaginationService p
 
     public async Task<IReadOnlyList<Order>> GetAllAsync(CancellationToken ct) =>
         await context.Orders.AsNoTracking().ToListAsync(ct);
+
+    public async Task<IReadOnlyList<int>> GetYearsAsync(CancellationToken ct) =>
+        await context.Orders.Select(order => order.OrderDate.Year).Distinct().ToListAsync(ct);
 
     public Order Add(Order order)
     {

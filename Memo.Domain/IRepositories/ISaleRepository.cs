@@ -5,7 +5,10 @@ namespace Memo.Domain.IRepositories;
 
 public interface ISaleRepository
 {
-    Task<PagedList<Sale>> GetPagedAsync(int page, int pageSize, CancellationToken ct);
+    /// <summary>Vendas com data no intervalo, incluindo os extremos; sem data, o lado fica aberto.</summary>
+    Task<PagedList<Sale>> GetPagedAsync(int page, int pageSize, DateOnly? from, DateOnly? to, CancellationToken ct);
+    /// <summary>Anos que têm venda, sem repetição.</summary>
+    Task<IReadOnlyList<int>> GetYearsAsync(CancellationToken ct);
     Task<IReadOnlyList<Sale>> GetInvoicedWithInstallmentsAsync(CancellationToken ct);
     /// <summary>Todas as vendas, inclusive canceladas, com nota e parcelas.</summary>
     Task<IReadOnlyList<Sale>> GetAllWithBillingAsync(CancellationToken ct);
