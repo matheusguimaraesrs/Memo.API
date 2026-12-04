@@ -487,6 +487,7 @@ O construtor da exceção já produz mensagens como `Customer not found.` usando
 |---|---:|---|---|
 | `ValidationException` | 400 | `Request Failed` | `CustomMediator` após FluentValidation |
 | `DomainException` | 422 | `Business Rule Violation` | Entidades e value objects |
+| `ExternalServiceException` | 503 | `Serviço indisponível` | Consulta a serviços de terceiros, como a cotação do dólar |
 | `DbUpdateException` + `UniqueViolation` | 409 | `Conflict` | PostgreSQL/EF Core |
 | `EntityNotFoundException<TEntity>` | 404 | `Not Found` | Handlers de consulta/alteração |
 | qualquer outra | 500 | `Internal Server Error` | fallback do handler |

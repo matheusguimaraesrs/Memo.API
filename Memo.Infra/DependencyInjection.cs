@@ -26,7 +26,16 @@ public static class DependencyInjection
         services.AddScoped<IProductRepository, ProductRepository>();
         services.AddScoped<ISaleRepository, SaleRepository>();
         services.AddScoped<IInstallmentRepository, InstallmentRepository>();
-        
+
+        // Singleton para o cache da cotação valer para todas as requisições.
+        services.AddSingleton<IDollarQuoteProvider>(_ => new AwesomeApiDollarQuoteProvider(
+            new HttpClient(new SocketsHttpHandler { PooledConnectionLifetime = TimeSpan.FromMinutes(5) })
+            {
+                BaseAddress = new Uri("https://economia.awesomeapi.com.br/"),
+                Timeout = TimeSpan.FromSeconds(10)
+            },
+            TimeProvider.System));
+
         return services;
     }
 }
