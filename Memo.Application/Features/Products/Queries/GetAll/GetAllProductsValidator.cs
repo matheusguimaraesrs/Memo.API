@@ -11,5 +11,8 @@ internal sealed class GetAllProductsValidator : AbstractValidator<GetAllProducts
         
         RuleFor(query => query.PageSize)
             .InclusiveBetween(10, 100).WithMessage("A quantidade por página deve estar entre 10 e 100.");
+
+        RuleFor(query => query.Search)
+            .MaximumLength(100).WithMessage("A pesquisa deve ter no máximo 100 caracteres.");
     }
 }

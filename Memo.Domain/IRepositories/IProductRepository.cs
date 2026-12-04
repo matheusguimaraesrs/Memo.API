@@ -5,7 +5,12 @@ namespace Memo.Domain.IRepositories;
 
 public interface IProductRepository
 {
-    Task<PagedList<Product>> GetPagedAsync(int page, int pageSize, CancellationToken ct);
+    Task<PagedList<Product>> GetPagedAsync(
+        int page,
+        int pageSize,
+        string? search,
+        Guid? companyId,
+        CancellationToken ct);
     Task<Product?> GetByIdAsync(Guid id, CancellationToken ct);
     Product Add(Product product);
     Product Update(Product product);

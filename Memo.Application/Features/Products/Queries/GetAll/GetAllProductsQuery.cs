@@ -4,4 +4,8 @@ using Memo.Domain.Common;
 
 namespace Memo.Application.Features.Products.Queries.GetAll;
 
-public sealed record GetAllProductsQuery(int Page, int PageSize) : IRequest<PagedList<ProductResponse>>;
+public sealed record GetAllProductsQuery(
+    int Page,
+    int PageSize,
+    string? Search = null,
+    Guid? CompanyId = null) : IRequest<PagedList<ProductResponse>>;

@@ -14,13 +14,16 @@ public sealed class ProductController(IMediator mediator) : ControllerBase
 {
     [HttpGet]
     [EndpointSummary("Listar produtos paginado")]
-    [EndpointDescription("Retorna uma lista paginada de produtos ativos.")]
+    [EndpointDescription("Retorna uma lista paginada de produtos ativos, com pesquisa por nome ou descrição e filtro por empresa.")]
     public async Task<IActionResult> GetAllPaged(
         [FromQuery] int page = 1,
         [FromQuery] int pageSize = 10,
+        [FromQuery] string? search = null,
+        [FromQuery] Guid? companyId = null,
         CancellationToken ct = default)
     {
-        var result = await mediator.SendAsync(new GetAllProductsQuery(page, pageSize), ct);
+        var result = await mediator.SendAsync(
+            new GetAllProductsQuery(page, pageSize, search, companyId), ct);
         return Ok(result);
     }
 

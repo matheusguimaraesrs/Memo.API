@@ -87,6 +87,8 @@ public sealed class ProductRepositoryTests
         var result = await repository.GetPagedAsync(
             1,
             20,
+            null,
+            null,
             CancellationToken.None);
 
         result.Items.Should().HaveCount(3);
@@ -95,6 +97,37 @@ public sealed class ProductRepositoryTests
         result.TotalItems.Should().Be(3);
         result.TotalPages.Should().Be(1);
         result.Items.Select(product => product.Name).Should().Equal("alpha", "Beta", "Zebra");
+    }
+
+    [Theory]
+    [InlineData("CAFÉ", false, new[] { "Café torrado", "Xícara" })]
+    [InlineData("  café ", true, new[] { "Café torrado" })]
+    [InlineData(null, true, new[] { "Café torrado", "Filtro de papel" })]
+    [InlineData("inexistente", false, new string[0])]
+    [InlineData("   ", false, new[] { "Café torrado", "Filtro de papel", "Xícara" })]
+    public async Task Should_Filter_Products_By_Search_And_Company(
+        string? search,
+        bool filterByCompany,
+        string[] expectedNames)
+    {
+        await using var context = DbContextFactory.Create();
+        var repository = CreateRepository(context);
+        Guid companyId = Guid.NewGuid();
+
+        repository.Add(CreateProduct("Café torrado", "Pacote de 500 g", companyId: companyId));
+        repository.Add(CreateProduct("Filtro de papel", "Caixa com 30", companyId: companyId));
+        repository.Add(CreateProduct("Xícara", "Para café expresso"));
+        await context.SaveChangesAsync(CancellationToken.None);
+
+        var result = await repository.GetPagedAsync(
+            1,
+            10,
+            search,
+            filterByCompany ? companyId : null,
+            CancellationToken.None);
+
+        result.Items.Select(product => product.Name).Should().Equal(expectedNames);
+        result.TotalItems.Should().Be(expectedNames.Length);
     }
 
     [Fact]
