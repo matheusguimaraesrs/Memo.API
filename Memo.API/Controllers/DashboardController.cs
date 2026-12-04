@@ -6,6 +6,7 @@ using Memo.Application.Features.Dashboard.Queries.GetSalesCashFlow;
 using Memo.Application.Features.Dashboard.Queries.GetSalesGoals;
 using Memo.Application.Features.Dashboard.Queries.GetSalesPerformance;
 using Memo.Application.Features.Dashboard.Queries.GetSalesRankings;
+using Memo.Application.Features.Dashboard.Queries.GetSellerPerformance;
 using Memo.Application.Features.Dashboard.Responses;
 using Microsoft.AspNetCore.Mvc;
 
@@ -44,6 +45,19 @@ public sealed class DashboardController(IMediator mediator) : ControllerBase
     public async Task<ActionResult<SalesPerformanceResponse>> GetSalesPerformance(CancellationToken ct)
     {
         SalesPerformanceResponse result = await mediator.SendAsync(new GetSalesPerformanceQuery(), ct);
+        return Ok(result);
+    }
+
+    [HttpGet("seller-performance")]
+    [EndpointSummary("Obter desempenho por vendedor")]
+    [EndpointDescription("Retorna comissão recebida, vendas faturadas e pedidos de cada vendedor no ano ou no mês informado.")]
+    [ProducesResponseType<SellerPerformanceResponse>(StatusCodes.Status200OK)]
+    public async Task<ActionResult<SellerPerformanceResponse>> GetSellerPerformance(
+        [FromQuery] int? year,
+        [FromQuery] int? month,
+        CancellationToken ct)
+    {
+        SellerPerformanceResponse result = await mediator.SendAsync(new GetSellerPerformanceQuery(year, month), ct);
         return Ok(result);
     }
 

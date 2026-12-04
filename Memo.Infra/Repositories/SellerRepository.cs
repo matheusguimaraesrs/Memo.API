@@ -32,6 +32,15 @@ internal sealed class SellerRepository(AppDbContext context, IPaginationService 
             .FirstOrDefaultAsync(seller => seller.Id == id, ct);
     }
  
+    public async Task<IReadOnlyList<Seller>> GetByIdsIncludingDeletedAsync(
+        IReadOnlyCollection<Guid> ids,
+        CancellationToken ct) =>
+        await context.Sellers
+            .IgnoreQueryFilters()
+            .AsNoTracking()
+            .Where(seller => ids.Contains(seller.Id))
+            .ToListAsync(ct);
+
     public Task<Seller?> GetDeletedByLoginAsync(string login, CancellationToken ct)
     {
         string normalizedLogin = login.Trim().ToLower();
