@@ -19,6 +19,11 @@ internal sealed class CustomerRepository(AppDbContext context, IPaginationServic
         return await pagination.PaginateAsync(query, page, pageSize, ct);
     }
 
+    public async Task<IReadOnlyList<Customer>> GetAllAsync(CancellationToken ct) =>
+        await context.Customers
+            .AsNoTracking()
+            .ToListAsync(ct);
+
     public async Task<IReadOnlyList<Customer>> GetByIdsAsync(IReadOnlyCollection<Guid> ids, CancellationToken ct) =>
         await context.Customers
             .AsNoTracking()

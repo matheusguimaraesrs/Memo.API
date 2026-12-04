@@ -40,6 +40,7 @@ public sealed class GetSalesCashFlowQueryHandlerTests
         result[0].IsPaid.Should().BeTrue();
         result[0].Amount.Should().Be(50m);
         result[0].PaidAt.Should().NotBeNull();
+        result.Select(entry => entry.Commission).Should().Equal(5m, 5m);
         result[1].IsPaid.Should().BeFalse();
         result[1].Amount.Should().Be(50m);
         result[1].PaidAt.Should().BeNull();

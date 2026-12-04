@@ -13,17 +13,18 @@ internal sealed class GetSalesCashFlowQueryHandler(ISaleRepository saleRepositor
     {
         var sales = await saleRepository.GetInvoicedWithInstallmentsAsync(ct);
         return sales
-            .SelectMany(sale => sale.Installments)
-            .OrderBy(installment => installment.DueDate)
-            .ThenBy(installment => installment.SaleId)
-            .ThenBy(installment => installment.InstallmentNumber)
-            .Select(installment => new SaleCashFlowEntryResponse(
-                installment.SaleId,
-                installment.InstallmentNumber,
-                installment.DueDate,
-                installment.InstallmentValue,
-                installment.IsPaid,
-                installment.PaidAt))
+            .SelectMany(sale => sale.Installments, (sale, installment) => (Sale: sale, Installment: installment))
+            .OrderBy(entry => entry.Installment.DueDate)
+            .ThenBy(entry => entry.Installment.SaleId)
+            .ThenBy(entry => entry.Installment.InstallmentNumber)
+            .Select(entry => new SaleCashFlowEntryResponse(
+                entry.Installment.SaleId,
+                entry.Installment.InstallmentNumber,
+                entry.Installment.DueDate,
+                entry.Installment.InstallmentValue,
+                entry.Sale.CommissionOf(entry.Installment),
+                entry.Installment.IsPaid,
+                entry.Installment.PaidAt))
             .ToArray();
     }
 }

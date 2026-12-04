@@ -6,7 +6,7 @@ using Memo.Domain.IRepositories;
 
 namespace Memo.Application.Features.Dashboard.Queries.GetSalesPerformance;
 
-/// <summary>Receita recebida e pedidos do ano, comparados ao mesmo período do ano anterior.</summary>
+/// <summary>Comissão recebida e pedidos do ano, comparados ao mesmo período do ano anterior.</summary>
 internal sealed class GetSalesPerformanceQueryHandler(
     ISaleRepository saleRepository,
     IOrderRepository orderRepository)
@@ -28,8 +28,8 @@ internal sealed class GetSalesPerformanceQueryHandler(
 
         return new SalesPerformanceResponse(
             today.Year,
-            PaidRevenue.Between(sales, start, today),
-            PaidRevenue.Between(sales, previousStart, previousEnd),
+            PaidCommission.Between(sales, start, today),
+            PaidCommission.Between(sales, previousStart, previousEnd),
             orders,
             previousOrders,
             MonthlyAverage(orders, today),

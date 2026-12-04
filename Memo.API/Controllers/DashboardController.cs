@@ -1,5 +1,6 @@
 using Memo.Application.Common.CQRS;
 using Memo.Application.Features.Dashboard.Commands.SaveSalesGoals;
+using Memo.Application.Features.Dashboard.Queries.GetCustomerLocations;
 using Memo.Application.Features.Dashboard.Queries.GetMonthlySales;
 using Memo.Application.Features.Dashboard.Queries.GetSalesCashFlow;
 using Memo.Application.Features.Dashboard.Queries.GetSalesGoals;
@@ -26,9 +27,19 @@ public sealed class DashboardController(IMediator mediator) : ControllerBase
         return Ok(result);
     }
 
+    [HttpGet("customer-locations")]
+    [EndpointSummary("Obter localização dos clientes")]
+    [EndpointDescription("Retorna a quantidade de clientes por estado, cidade e bairro.")]
+    [ProducesResponseType<IReadOnlyList<CustomerLocationResponse>>(StatusCodes.Status200OK)]
+    public async Task<ActionResult<IReadOnlyList<CustomerLocationResponse>>> GetCustomerLocations(CancellationToken ct)
+    {
+        IReadOnlyList<CustomerLocationResponse> result = await mediator.SendAsync(new GetCustomerLocationsQuery(), ct);
+        return Ok(result);
+    }
+
     [HttpGet("sales-performance")]
     [EndpointSummary("Obter desempenho de vendas do ano")]
-    [EndpointDescription("Retorna a receita recebida (parcelas pagas) e os pedidos do ano até hoje e do mesmo período do ano anterior.")]
+    [EndpointDescription("Retorna a comissão recebida (sobre parcelas pagas) e os pedidos do ano até hoje e do mesmo período do ano anterior.")]
     [ProducesResponseType<SalesPerformanceResponse>(StatusCodes.Status200OK)]
     public async Task<ActionResult<SalesPerformanceResponse>> GetSalesPerformance(CancellationToken ct)
     {
@@ -48,7 +59,7 @@ public sealed class DashboardController(IMediator mediator) : ControllerBase
 
     [HttpGet("sales-goals")]
     [EndpointSummary("Obter metas do ano")]
-    [EndpointDescription("Retorna a meta mensal e a anual do ano corrente e o valor recebido no mês e no ano.")]
+    [EndpointDescription("Retorna a meta mensal e a anual do ano corrente e a comissão recebida no mês e no ano.")]
     [ProducesResponseType<SalesGoalsResponse>(StatusCodes.Status200OK)]
     public async Task<ActionResult<SalesGoalsResponse>> GetSalesGoals(CancellationToken ct)
     {

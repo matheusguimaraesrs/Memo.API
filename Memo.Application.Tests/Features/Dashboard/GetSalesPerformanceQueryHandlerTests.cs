@@ -39,7 +39,7 @@ public sealed class GetSalesPerformanceQueryHandlerTests
     }
 
     [Fact]
-    public async Task HandleAsync_CountsOnlyPaidInstallmentsAsRevenue()
+    public async Task HandleAsync_CountsOnlyTheCommissionOfPaidInstallmentsAsRevenue()
     {
         DateOnly today = BusinessCalendar.Today;
         Sale paid = BilledSale(100m, today);
@@ -51,7 +51,7 @@ public sealed class GetSalesPerformanceQueryHandlerTests
 
         SalesPerformanceResponse result = await handler.HandleAsync(new GetSalesPerformanceQuery(), CancellationToken.None);
 
-        result.Revenue.Should().Be(100m);
+        result.Revenue.Should().Be(10m);
         result.PreviousRevenue.Should().Be(0);
     }
 

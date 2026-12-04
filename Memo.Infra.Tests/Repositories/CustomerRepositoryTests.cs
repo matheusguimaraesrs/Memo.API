@@ -66,6 +66,20 @@ public sealed class CustomerRepositoryTests
     }
 
     [Fact]
+    public async Task Should_Return_All_Customers_With_Address()
+    {
+        await using var context = DbContextFactory.Create();
+        var repository = CreateRepository(context);
+        repository.Add(CreateCustomer());
+        await context.SaveChangesAsync(CancellationToken.None);
+        context.ChangeTracker.Clear();
+
+        var result = await repository.GetAllAsync(CancellationToken.None);
+
+        result.Should().ContainSingle().Which.Address.City.Should().Be("São Paulo");
+    }
+
+    [Fact]
     public async Task Should_Return_Paged_Customers()
     {
         await using var context = DbContextFactory.Create();

@@ -4,6 +4,7 @@ using Memo.Application.Features.Dashboard.Queries.GetSalesGoals;
 using Memo.Application.Features.Dashboard.Responses;
 using Memo.Domain.Common;
 using Memo.Domain.Entities;
+using Memo.Domain.Enums;
 using Memo.Domain.IRepositories;
 using NSubstitute;
 using Xunit;
@@ -26,6 +27,26 @@ public sealed class SalesGoalsTests
 
         result.MonthGoal.Should().Be(100m);
         result.YearGoal.Should().Be(1200m);
+    }
+
+    [Fact]
+    public async Task Query_AchievedIsTheCommissionOfPaidInstallments()
+    {
+        DateOnly today = BusinessCalendar.Today;
+        Sale sale = new(
+            Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), DateTime.UtcNow.AddDays(-1), TypeSale.SALE,
+            [TestSaleItem.Create(200m)], 10m);
+        sale.ConfigurePaymentTerms(1, null, 0, today);
+        sale.RegisterInvoice("NF", today);
+        sale.Installments.Single().MarkAsPaid(DateTimeOffset.UtcNow);
+        ISaleRepository sales = Substitute.For<ISaleRepository>();
+        sales.GetInvoicedWithInstallmentsAsync(Arg.Any<CancellationToken>()).Returns(new[] { sale });
+
+        SalesGoalsResponse result = await new GetSalesGoalsQueryHandler(Substitute.For<ISalesGoalRepository>(), sales)
+            .HandleAsync(new GetSalesGoalsQuery(), CancellationToken.None);
+
+        result.MonthAchieved.Should().Be(20m);
+        result.YearAchieved.Should().Be(20m);
     }
 
     [Fact]

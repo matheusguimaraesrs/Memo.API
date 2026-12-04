@@ -6,5 +6,6 @@ public sealed record SaleCashFlowEntryResponse(
     int InstallmentNumber,
     DateOnly DueDate,
     decimal Amount,
+    decimal Commission,
     bool IsPaid,
     DateTimeOffset? PaidAt);

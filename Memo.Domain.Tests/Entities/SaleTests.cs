@@ -75,6 +75,22 @@ public sealed class SaleTests
     }
 
     [Fact]
+    public void CommissionOf_SplitsTheCommissionAcrossInstallmentsWithoutLosingCents()
+    {
+        Sale sale = CreateSale(amount: 10m);
+        sale.ConfigurePaymentTerms(3, DateOnly.FromDateTime(DateTime.UtcNow).AddDays(1), 7);
+        sale.RegisterInvoice("NF-123", DateOnly.FromDateTime(DateTime.UtcNow));
+
+        decimal[] shares = sale.Installments
+            .OrderBy(installment => installment.InstallmentNumber)
+            .Select(sale.CommissionOf)
+            .ToArray();
+
+        shares.Sum().Should().Be(sale.Commission);
+        shares.Should().OnlyContain(share => Math.Abs(share - sale.Commission / 3) < 0.01m);
+    }
+
+    [Fact]
     public void ConfigurePaymentTerms_DoesNotCreateReceivablesBeforeInvoice()
     {
         Sale sale = CreateSale(amount: 10m);

@@ -1,8 +1,10 @@
+using System.Net;
 using Memo.Domain.Common;
 using Memo.Domain.IRepositories;
 using Memo.Infra.Persistence;
 using Memo.Infra.Repositories;
 using Memo.Infra.Services;
+using Memo.Infra.Services.Maps;
 using Memo.Infra.Services.PriceTables;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -31,6 +33,16 @@ public static class DependencyInjection
         services.AddScoped<IOrderRepository, OrderRepository>();
         services.AddScoped<IInstallmentRepository, InstallmentRepository>();
         services.AddScoped<ISalesGoalRepository, SalesGoalRepository>();
+        services.AddScoped<IMapDrawingRepository, MapDrawingRepository>();
+        services.AddSingleton<IMapSource>(_ => new IbgeMapSource(
+            new HttpClient(new SocketsHttpHandler
+            {
+                AutomaticDecompression = DecompressionMethods.All,
+                PooledConnectionLifetime = TimeSpan.FromMinutes(5)
+            })
+            {
+                Timeout = TimeSpan.FromSeconds(60)
+            }));
 
         // Singleton para o cache da cotação valer para todas as requisições.
         services.AddSingleton<IDollarQuoteProvider>(_ => new AwesomeApiDollarQuoteProvider(

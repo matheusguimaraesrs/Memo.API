@@ -104,6 +104,24 @@ public sealed class Sale : AuditableEntity
         }
     }
 
+    /// <summary>
+    /// Parte da comissão que cabe a uma parcela, proporcional ao valor dela.
+    /// O arredondamento é acumulado, então as parcelas somam exatamente a comissão da venda.
+    /// </summary>
+    public decimal CommissionOf(Installment installment)
+    {
+        if (!_installments.Contains(installment))
+            throw new DomainException("A parcela não pertence a esta venda.");
+
+        decimal before = _installments
+            .Where(other => other.InstallmentNumber < installment.InstallmentNumber)
+            .Sum(other => other.InstallmentValue);
+        return CommissionUpTo(before + installment.InstallmentValue) - CommissionUpTo(before);
+    }
+
+    private decimal CommissionUpTo(decimal value) =>
+        Math.Round(Commission * value / Amount, 2, MidpointRounding.AwayFromZero);
+
     public void ConfigurePaymentTerms(
         int installmentCount,
         DateOnly? firstInstallmentDueDate,

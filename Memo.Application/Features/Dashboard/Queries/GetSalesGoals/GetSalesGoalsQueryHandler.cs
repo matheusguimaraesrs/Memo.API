@@ -23,8 +23,8 @@ internal sealed class GetSalesGoalsQueryHandler(
             today.Day,
             DateTime.DaysInMonth(today.Year, today.Month),
             goal?.MonthlyAmount,
-            PaidRevenue.Between(sales, new DateOnly(today.Year, today.Month, 1), today),
+            PaidCommission.Between(sales, new DateOnly(today.Year, today.Month, 1), today),
             goal?.YearlyAmount,
-            PaidRevenue.Between(sales, new DateOnly(today.Year, 1, 1), today));
+            PaidCommission.Between(sales, new DateOnly(today.Year, 1, 1), today));
     }
 }

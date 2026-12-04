@@ -20,7 +20,7 @@ public sealed class DashboardControllerTests
         IMediator mediator = Substitute.For<IMediator>();
         var expected = new List<SaleCashFlowEntryResponse>
         {
-            new(Guid.NewGuid(), 1, new DateOnly(2026, 12, 3), 100m, false, null),
+            new(Guid.NewGuid(), 1, new DateOnly(2026, 12, 3), 100m, 10m, false, null),
         };
         mediator.SendAsync(Arg.Any<GetSalesCashFlowQuery>(), Arg.Any<CancellationToken>())
             .Returns(expected);
