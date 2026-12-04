@@ -21,6 +21,8 @@ internal static class CustomerResponseMapper
         return new CustomerResponse(
             customer.Id,
             customer.Name,
+            customer.Cnpj,
+            customer.Contact,
             ToResponse(customer.Address));
     }
 }

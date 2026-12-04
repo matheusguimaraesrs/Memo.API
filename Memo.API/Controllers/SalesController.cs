@@ -1,4 +1,5 @@
 using Memo.Application.Common.CQRS;
+using Memo.Application.Features.Sales.Commands.Cancel;
 using Memo.Application.Features.Sales.Commands.Create;
 using Memo.Application.Features.Sales.Commands.Delete;
 using Memo.Application.Features.Sales.Commands.Update;
@@ -53,6 +54,15 @@ public sealed class SalesController(IMediator mediator) : ControllerBase
         CancellationToken ct = default)
     {
         await mediator.SendAsync(command with { Id = id }, ct);
+        return NoContent();
+    }
+
+    [HttpPost("{id:guid}/cancel")]
+    [EndpointSummary("Cancelar venda")]
+    [EndpointDescription("Cancela uma venda sem parcelas pagas, anulando as parcelas e o pedido de origem.")]
+    public async Task<IActionResult> Cancel(Guid id, CancellationToken ct = default)
+    {
+        await mediator.SendAsync(new CancelSaleCommand(id), ct);
         return NoContent();
     }
 

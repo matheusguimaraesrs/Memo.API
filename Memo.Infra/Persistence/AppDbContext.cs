@@ -17,8 +17,15 @@ public sealed class AppDbContext : DbContext
     public DbSet<Company> Companies => Set<Company>();
     public DbSet<Customer> Customers => Set<Customer>();
     public DbSet<Product> Products => Set<Product>();
+    public DbSet<PriceTable> PriceTables => Set<PriceTable>();
+    public DbSet<PriceTableItem> PriceTableItems => Set<PriceTableItem>();
     public DbSet<Sale> Sales => Set<Sale>();
     public DbSet<SaleItem> SaleItems => Set<SaleItem>();
+    public DbSet<Installment> Installments => Set<Installment>();
+    public DbSet<Invoice> Invoices => Set<Invoice>();
+    public DbSet<Order> Orders => Set<Order>();
+    public DbSet<OrderItem> OrderItems => Set<OrderItem>();
+    public DbSet<SalesGoal> SalesGoals => Set<SalesGoal>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

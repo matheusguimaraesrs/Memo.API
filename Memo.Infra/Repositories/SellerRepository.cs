@@ -32,6 +32,16 @@ internal sealed class SellerRepository(AppDbContext context, IPaginationService 
             .FirstOrDefaultAsync(seller => seller.Id == id, ct);
     }
  
+    public Task<Seller?> GetDeletedByLoginAsync(string login, CancellationToken ct)
+    {
+        string normalizedLogin = login.Trim().ToLower();
+        return context.Sellers
+            .IgnoreQueryFilters()
+            .Where(seller => seller.IsDeleted && seller.Login.Trim().ToLower() == normalizedLogin)
+            .OrderByDescending(seller => seller.DeletedAt)
+            .FirstOrDefaultAsync(ct);
+    }
+
     public Seller Add(Seller seller)
     {
         context.Sellers.Add(seller);

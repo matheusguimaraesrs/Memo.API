@@ -1,4 +1,5 @@
 using Memo.Application.Common.CQRS;
+using Memo.Application.Features.Invoices.Responses;
 using Memo.Application.Features.Sales.Responses;
 using Memo.Domain.Entities;
 using Memo.Domain.Exceptions;
@@ -23,6 +24,23 @@ internal sealed class GetSaleByIdQueryHandler(ISaleRepository repository)
             sale.SaleDate,
             sale.TypeSale,
             sale.Amount,
-            sale.Commission);
+            sale.Commission,
+            sale.InstallmentCount,
+            sale.FirstInstallmentDueDate,
+            sale.InstallmentIntervalDays,
+            sale.CashDueDate,
+            sale.Invoice is null
+                ? null
+                : new InvoiceResponse(
+                    sale.Invoice.Id,
+                    sale.Invoice.SaleId,
+                    sale.Invoice.InvoiceNumber,
+                    sale.Invoice.BillingDate),
+            sale.IsOverdue,
+            sale.IsPartiallyPaid,
+            sale.IsPaid,
+            sale.IsFullLoad,
+            sale.TotalWeightKg,
+            sale.IsCancelled);
     }
 }

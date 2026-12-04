@@ -43,3 +43,6 @@ docker-compose.override.yml
 
 #json
 entities.json
+
+# Claude Code local context
+.claude/

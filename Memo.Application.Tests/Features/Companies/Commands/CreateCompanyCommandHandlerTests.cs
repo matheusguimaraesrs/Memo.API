@@ -40,6 +40,23 @@ public sealed class CreateCompanyCommandHandlerTests
     }
 
     [Fact]
+    public async Task HandleAsync_DeletedCompanyWithSameName_RestoresItInsteadOfAdding()
+    {
+        var deleted = new Company("Name Test", 10);
+        ((IAuditable)deleted).SoftDelete("admin");
+        _repository.GetDeletedByNameAsync("Name Test", Arg.Any<CancellationToken>()).Returns(deleted);
+
+        Guid result = await _handler.HandleAsync(new CreateCompanyCommand("Name Test", 80), CancellationToken.None);
+
+        result.Should().Be(deleted.Id);
+        deleted.IsDeleted.Should().BeFalse();
+        deleted.DeletedBy.Should().BeNull();
+        deleted.CommissionPercentage.Should().Be(80);
+        _repository.DidNotReceive().Add(Arg.Any<Company>());
+        await _unitOfWork.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
     public async Task HandleAsync_InvalidNameCommand()
     {
         var command = new CreateCompanyCommand("", 80);
@@ -75,11 +92,11 @@ public sealed class CreateCompanyCommandHandlerTests
     }
 
     [Fact]
-    public void Validator_ZeroCommission_IsValid()
+    public void Validator_ZeroCommission_IsInvalid()
     {
         var result = new CreateCompanyValidator()
             .Validate(new CreateCompanyCommand("Valid Name", 0));
 
-        result.IsValid.Should().BeTrue();
+        result.IsValid.Should().BeFalse();
     }
 }

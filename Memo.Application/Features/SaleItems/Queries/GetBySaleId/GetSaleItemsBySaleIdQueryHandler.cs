@@ -22,7 +22,15 @@ internal sealed class GetSaleItemsBySaleIdQueryHandler(ISaleRepository repositor
                 item.Id,
                 item.ProductId,
                 item.Quantity,
-                item.UnitPrice))
+                item.UnitPrice,
+                item.ProductCode,
+                item.ProductLine,
+                item.ProductName,
+                item.UnitWeightKg,
+                item.TierStartsKg,
+                item.TierPrices,
+                item.FullLoadPrice,
+                item.FullLoadFromKg))
             .ToList();
     }
 }

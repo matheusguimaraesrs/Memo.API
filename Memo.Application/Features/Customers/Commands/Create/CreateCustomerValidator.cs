@@ -1,4 +1,5 @@
 using FluentValidation;
+using Memo.Domain.ValueObjects;
 
 namespace Memo.Application.Features.Customers.Commands.Create;
 
@@ -10,6 +11,16 @@ internal sealed class CreateCustomerValidator : AbstractValidator<CreateCustomer
             .NotEmpty().WithMessage("Nome é obrigatório.")
             .MaximumLength(100).WithMessage("Nome deve ter no máximo 100 caracteres.");
         
+        RuleFor(customer => customer.Cnpj)
+            .Cascade(CascadeMode.Stop)
+            .NotEmpty().WithMessage("O CNPJ é obrigatório.")
+            .Must(Cnpj.IsValid).WithMessage("O CNPJ é inválido.");
+
+        RuleFor(customer => customer.Contact)
+            .Cascade(CascadeMode.Stop)
+            .NotEmpty().WithMessage("O contato é obrigatório.")
+            .Must(CellPhone.IsValid).WithMessage("Informe um celular válido, com DDD.");
+
         RuleFor(customer => customer.Address)
             .NotNull().WithMessage("O endereço é obrigatório.");
         

@@ -24,7 +24,7 @@ public sealed class GetCustomerByIdQueryHandlerTests
     {
         Address address = new(
             "01001000", "100", "Main Street", "Downtown", "São Paulo", BrazilianState.SP);
-        Customer customer = new("Test customer", address);
+        Customer customer = new("Test customer", "11222333000181", "21987654321", address);
         _repository.GetByIdAsync(customer.Id, Arg.Any<CancellationToken>()).Returns(customer);
 
         var result = await _handler.HandleAsync(

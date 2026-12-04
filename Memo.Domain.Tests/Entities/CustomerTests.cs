@@ -14,7 +14,7 @@ public sealed class CustomerTests
         string name = "Test customer",
         Address? address = null)
     {
-        return new Customer(name, address ?? CreateAddress());
+        return new Customer(name, "11222333000181", "21987654321", address ?? CreateAddress());
     }
 
     private static Address CreateAddress()
@@ -66,7 +66,7 @@ public sealed class CustomerTests
             "Curitiba",
             BrazilianState.PR);
 
-        customer.Update("New name", address);
+        customer.Update("New name", "11222333000181", "21987654321", address);
 
         customer.Name.Should().Be("New name");
         customer.Address.Should().Be(address);
@@ -80,7 +80,7 @@ public sealed class CustomerTests
     {
         Customer customer = CreateCustomer();
 
-        Action action = () => customer.Update(name!, CreateAddress());
+        Action action = () => customer.Update(name!, "11222333000181", "21987654321", CreateAddress());
 
         action.Should().Throw<DomainException>();
     }

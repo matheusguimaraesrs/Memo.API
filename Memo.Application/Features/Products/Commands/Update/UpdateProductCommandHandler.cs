@@ -22,7 +22,16 @@ internal sealed class UpdateProductCommandHandler(
         if (product is null)
             throw new EntityNotFoundException<Product>();
         
-        product.Update(request.Name, request.Description, request.UnitPrice, companyId);
+        if (await repository.CodeExistsAsync(companyId, request.Code, product.Id, ct))
+            throw new DomainException("Já existe um produto com este código nesta empresa.");
+
+        product.Update(
+            request.Code,
+            request.Line,
+            request.Name,
+            request.Description,
+            request.WeightKg,
+            companyId);
         repository.Update(product);
         await unitOfWork.SaveChangesAsync(ct);
 

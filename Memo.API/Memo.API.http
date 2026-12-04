@@ -4,3 +4,76 @@ GET {{Memo.API_HostAddress}}/weatherforecast/
 Accept: application/json
 
 ###
+
+@saleId = 00000000-0000-0000-0000-000000000001
+@installmentId = 00000000-0000-0000-0000-000000000002
+@customerId = 00000000-0000-0000-0000-000000000003
+@companyId = 00000000-0000-0000-0000-000000000004
+@sellerId = 00000000-0000-0000-0000-000000000005
+@productId = 00000000-0000-0000-0000-000000000006
+
+### Get billed sale payment data for the dashboard
+GET {{Memo.API_HostAddress}}/api/dashboard/sales-cash-flow
+Accept: application/json
+
+### List installments for a sale
+GET {{Memo.API_HostAddress}}/api/installments/sale/{{saleId}}
+Accept: application/json
+
+### Configure payment terms (receivables are generated when invoiced)
+POST {{Memo.API_HostAddress}}/api/installments/sale/{{saleId}}
+Content-Type: application/json
+
+{
+  "installmentCount": 3,
+  "firstInstallmentDueDate": "2026-12-10",
+  "installmentIntervalDays": 7
+}
+
+### Register the externally issued invoice
+POST {{Memo.API_HostAddress}}/api/invoices/sale/{{saleId}}
+Content-Type: application/json
+
+{
+  "invoiceNumber": "NF-2026-000123",
+  "billingDate": "2026-12-02"
+}
+
+### Get invoice registered for a sale
+GET {{Memo.API_HostAddress}}/api/invoices/sale/{{saleId}}
+Accept: application/json
+
+### Mark an installment as paid
+PATCH {{Memo.API_HostAddress}}/api/installments/{{installmentId}}/paid
+Accept: application/json
+
+### Unmark an installment as paid
+PATCH {{Memo.API_HostAddress}}/api/installments/{{installmentId}}/unpaid
+Accept: application/json
+
+### Remove an unpaid installment plan
+DELETE {{Memo.API_HostAddress}}/api/installments/sale/{{saleId}}?cashDueDate=2026-12-03
+
+### Create a sale with payment terms and invoice
+POST {{Memo.API_HostAddress}}/api/sales
+Content-Type: application/json
+
+{
+  "customerId": "{{customerId}}",
+  "companyId": "{{companyId}}",
+  "sellerId": "{{sellerId}}",
+  "saleDate": "2026-12-02T10:00:00Z",
+  "typeSale": "SALE",
+  "invoiceNumber": "NF-2026-001",
+  "billingDate": "2026-12-02",
+  "items": [
+    {
+      "productId": "{{productId}}",
+      "quantity": 1
+    }
+  ],
+  "isInstallmentPayment": true,
+  "installmentCount": 3,
+  "firstInstallmentDueDate": "2026-12-10",
+  "installmentIntervalDays": 7
+}

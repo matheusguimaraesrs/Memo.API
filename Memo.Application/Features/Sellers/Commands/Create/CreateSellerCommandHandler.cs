@@ -15,7 +15,19 @@ internal sealed class CreateSellerCommandHandler(
     {
         Seller seller = new Seller(request.Name, request.Login, request.Password);
         
-        repository.Add(seller);
+        // Um registro idêntico excluído é restaurado em vez de duplicado.
+        Seller? deleted = await repository.GetDeletedByLoginAsync(seller.Login, ct);
+        if (deleted is null)
+        {
+            repository.Add(seller);
+        }
+        else
+        {
+            deleted.Update(seller.Name, seller.Login, seller.Password);
+            deleted.Restore();
+            seller = deleted;
+        }
+
         await unitOfWork.SaveChangesAsync(ct);
 
         return seller.Id;

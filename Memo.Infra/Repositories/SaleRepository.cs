@@ -13,16 +13,54 @@ internal sealed class SaleRepository(AppDbContext context, IPaginationService pa
     {
         IQueryable<Sale> query = context.Sales
             .AsNoTracking()
+            .Include(sale => sale.Invoice)
+            .Include(sale => sale.Installments)
             .OrderBy(sale => sale.CreatedAt)
             .ThenBy(sale => sale.Id);
 
         return await pagination.PaginateAsync(query, page, pageSize, ct);
     }
 
+    public async Task<IReadOnlyList<Sale>> GetInvoicedWithInstallmentsAsync(CancellationToken ct) =>
+        await context.Sales
+            .AsNoTracking()
+            .Where(sale => sale.Invoice != null && sale.CancelledAt == null)
+            .Include(sale => sale.Installments)
+            .ToListAsync(ct);
+
+    public async Task<IReadOnlyList<Sale>> GetAllWithBillingAsync(CancellationToken ct) =>
+        await context.Sales
+            .AsNoTracking()
+            .Include(sale => sale.Invoice)
+            .Include(sale => sale.Installments)
+            .ToListAsync(ct);
+
+    public async Task<IReadOnlyList<Sale>> GetOverdueAsync(DateOnly today, CancellationToken ct) =>
+        await context.Sales
+            .AsNoTracking()
+            .Where(sale => sale.Invoice != null &&
+                sale.Installments.Any(installment => installment.PaidAt == null && installment.DueDate < today))
+            .Include(sale => sale.Invoice)
+            .Include(sale => sale.Installments)
+            .ToListAsync(ct);
+
+    public async Task<IReadOnlyList<Sale>> GetBilledBetweenWithItemsAsync(
+        DateOnly from,
+        DateOnly to,
+        CancellationToken ct) =>
+        await context.Sales
+            .AsNoTracking()
+            .Where(sale => sale.Invoice != null && sale.CancelledAt == null &&
+                sale.Invoice.BillingDate >= from && sale.Invoice.BillingDate <= to)
+            .Include(sale => sale.Items)
+            .ToListAsync(ct);
+
     public async Task<Sale?> GetByIdAsync(Guid id, CancellationToken ct)
     {
         return await context.Sales
             .Include(sale => sale.Items)
+            .Include(sale => sale.Installments)
+            .Include(sale => sale.Invoice)
             .FirstOrDefaultAsync(sale => sale.Id == id, ct);
     }
 
@@ -34,9 +72,24 @@ internal sealed class SaleRepository(AppDbContext context, IPaginationService pa
 
     public Sale Update(Sale sale)
     {
-        context.Entry(sale).State = EntityState.Modified;
-        foreach (SaleItem item in sale.Items)
-            context.Entry(item).State = EntityState.Added;
+        if (context.Entry(sale).State == EntityState.Detached)
+        {
+            SaleItem[] detachedItems = sale.Items.ToArray();
+            Installment[] detachedInstallments = sale.Installments.ToArray();
+            Invoice? detachedInvoice = sale.Invoice;
+
+            context.Entry(sale).State = EntityState.Modified;
+            foreach (SaleItem item in detachedItems)
+                context.Entry(item).State = EntityState.Added;
+            foreach (Installment installment in detachedInstallments)
+                context.Entry(installment).State = EntityState.Added;
+            if (detachedInvoice is not null)
+                context.Entry(detachedInvoice).State = EntityState.Added;
+        }
+        else
+        {
+            context.ChangeTracker.DetectChanges();
+        }
 
         return sale;
     }

@@ -8,6 +8,7 @@ namespace Memo.Application.Features.Sales.Commands.Delete;
 
 internal sealed class DeleteSaleCommandHandler(
     ISaleRepository repository,
+    IOrderRepository orderRepository,
     IUnitOfWork unitOfWork) : IRequestHandler<DeleteSaleCommand, Guid>
 {
     public async Task<Guid> HandleAsync(DeleteSaleCommand request, CancellationToken ct)
@@ -16,7 +17,14 @@ internal sealed class DeleteSaleCommandHandler(
         if (sale is null)
             throw new EntityNotFoundException<Sale>();
 
+        sale.EnsureCanBeDeleted();
         repository.Delete(sale);
+        Order? order = await orderRepository.GetBySaleIdAsync(sale.Id, ct);
+        // O pedido que gerou a venda volta a ficar em aberto, a menos que já tenha sido cancelado com ela.
+        if (sale.IsCancelled)
+            order?.UnlinkCancelledSale();
+        else
+            order?.Reopen();
         await unitOfWork.SaveChangesAsync(ct);
 
         return sale.Id;

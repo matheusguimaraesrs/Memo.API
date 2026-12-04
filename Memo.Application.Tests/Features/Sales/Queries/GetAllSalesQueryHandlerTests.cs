@@ -1,3 +1,4 @@
+using Memo.Application.Tests;
 using FluentAssertions;
 using Memo.Application.Features.Sales.Queries.GetAll;
 using Memo.Domain.Common;
@@ -23,7 +24,7 @@ public sealed class GetAllSalesQueryHandlerTests
     {
         var customer = new Customer(
             "Customer",
-            new Memo.Domain.ValueObjects.Address(
+            "11222333000181", "21987654321", new Memo.Domain.ValueObjects.Address(
                 "01001000", "100", "Main Street", "Downtown", "São Paulo", BrazilianState.SP));
         var company = new Company("Company", 10m);
         var seller = new Seller("Seller", "seller.login", "password");
@@ -33,7 +34,7 @@ public sealed class GetAllSalesQueryHandlerTests
             seller.Id,
             DateTime.UtcNow,
             TypeSale.SALE,
-            [new SaleItem(Guid.NewGuid(), 2, 50m)],
+            [TestSaleItem.Create(50m, 2)],
             company.CommissionPercentage);
         _repository.GetPagedAsync(1, 10, Arg.Any<CancellationToken>())
             .Returns(new PagedList<Sale>([sale], 1, 10, 12));
@@ -43,6 +44,7 @@ public sealed class GetAllSalesQueryHandlerTests
         result.Items.Should().ContainSingle();
         result.Items[0].Id.Should().Be(sale.Id);
         result.Items[0].Commission.Should().Be(10m);
+        result.Items[0].IsPaid.Should().BeFalse();
         result.Page.Should().Be(1);
         result.PageSize.Should().Be(10);
         result.TotalItems.Should().Be(12);

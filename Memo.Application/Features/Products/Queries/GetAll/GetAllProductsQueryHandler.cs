@@ -14,15 +14,13 @@ internal sealed class GetAllProductsQueryHandler(IProductRepository repository)
         PagedList<Product> pagedList = await repository.GetPagedAsync(
             request.Page,
             request.PageSize,
+            request.Search,
+            request.CompanyId,
+            request.Line,
             ct);
 
         IReadOnlyList<ProductResponse> products = pagedList.Items
-            .Select(product => new ProductResponse(
-                product.Id,
-                product.Name,
-                product.Description,
-                product.UnitPrice,
-                product.CompanyId))
+            .Select(ProductResponse.From)
             .ToList();
 
         return new PagedList<ProductResponse>(

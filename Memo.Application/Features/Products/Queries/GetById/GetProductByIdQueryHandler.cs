@@ -16,11 +16,6 @@ internal sealed class GetProductByIdQueryHandler(IProductRepository repository)
         if (product is null)
             throw new EntityNotFoundException<Product>();
 
-        return new ProductResponse(
-            product.Id,
-            product.Name, 
-            product.Description, 
-            product.UnitPrice, 
-            product.CompanyId);
+        return ProductResponse.From(product);
     }
 }

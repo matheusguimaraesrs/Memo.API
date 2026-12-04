@@ -28,7 +28,8 @@ public sealed class SaleItemsControllerTests
         Guid saleId = Guid.NewGuid();
         IReadOnlyList<SaleItemResponse> response =
         [
-            new SaleItemResponse(Guid.NewGuid(), Guid.NewGuid(), 2, 15m)
+            new SaleItemResponse(
+                Guid.NewGuid(), Guid.NewGuid(), 2, 15m, "1", "5kg", "Produto", 25m, [0m], [15m], 12m)
         ];
         _mediator.SendAsync(
                 Arg.Any<GetSaleItemsBySaleIdQuery>(),

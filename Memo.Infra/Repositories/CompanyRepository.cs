@@ -19,6 +19,15 @@ internal sealed class CompanyRepository(AppDbContext context, IPaginationService
         return await pagination.PaginateAsync(query, page, pageSize, ct);
     }
 
+    public async Task<IReadOnlyList<Company>> GetByIdsIncludingDeletedAsync(
+        IReadOnlyCollection<Guid> ids,
+        CancellationToken ct) =>
+        await context.Companies
+            .IgnoreQueryFilters()
+            .AsNoTracking()
+            .Where(company => ids.Contains(company.Id))
+            .ToListAsync(ct);
+
     public async Task<Company?> GetByIdAsync(Guid id, CancellationToken ct)
     {
         return await context.Companies
@@ -30,6 +39,16 @@ internal sealed class CompanyRepository(AppDbContext context, IPaginationService
         return await context.Companies
             .IgnoreQueryFilters()
             .FirstOrDefaultAsync(company => company.Id == id, ct);
+    }
+
+    public Task<Company?> GetDeletedByNameAsync(string name, CancellationToken ct)
+    {
+        string normalizedName = name.Trim().ToLower();
+        return context.Companies
+            .IgnoreQueryFilters()
+            .Where(company => company.IsDeleted && company.Name.Trim().ToLower() == normalizedName)
+            .OrderByDescending(company => company.DeletedAt)
+            .FirstOrDefaultAsync(ct);
     }
 
     public Company Add(Company company)

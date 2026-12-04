@@ -19,10 +19,25 @@ internal sealed class CustomerRepository(AppDbContext context, IPaginationServic
         return await pagination.PaginateAsync(query, page, pageSize, ct);
     }
 
+    public async Task<IReadOnlyList<Customer>> GetByIdsAsync(IReadOnlyCollection<Guid> ids, CancellationToken ct) =>
+        await context.Customers
+            .AsNoTracking()
+            .Where(customer => ids.Contains(customer.Id))
+            .ToListAsync(ct);
+
     public async Task<Customer?> GetByIdAsync(Guid id, CancellationToken ct)
     {
         return await context.Customers
             .FirstOrDefaultAsync(customer => customer.Id == id, ct);
+    }
+
+    public Task<Customer?> GetDeletedByCnpjAsync(string cnpj, CancellationToken ct)
+    {
+        return context.Customers
+            .IgnoreQueryFilters()
+            .Where(customer => customer.IsDeleted && customer.Cnpj == cnpj)
+            .OrderByDescending(customer => customer.DeletedAt)
+            .FirstOrDefaultAsync(ct);
     }
 
     public Customer Add(Customer customer)

@@ -20,6 +20,8 @@ internal sealed class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> log
             ValidationException ex => CreateValidationProblem(ex),
             JsonException ex => CreateJsonValidationProblem(ex),
             DomainException ex => Create(422, "Violação de regra de negócio", ex.Message),
+            ExternalServiceException ex => Create(503, "Serviço indisponível", ex.Message),
+            DbUpdateConcurrencyException => Create(409, "Conflito", "O registro foi alterado por outra operação. Atualize a tela."),
             _ when IsUniqueViolation(exception) => Create(409, "Conflito", "Este registro já existe."),
             _ when IsEntityNotFound(exception) => Create(404, "Não encontrado", exception.Message),
             _ => null

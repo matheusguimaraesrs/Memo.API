@@ -11,6 +11,14 @@ public abstract class AuditableEntity : IAuditable
     public DateTime? DeletedAt { get; protected set; }
     public string? DeletedBy { get; protected set; }
 
+    /// <summary>Desfaz a exclusão lógica, mantendo o identificador e o histórico do registro.</summary>
+    public void Restore()
+    {
+        IsDeleted = false;
+        DeletedAt = null;
+        DeletedBy = null;
+    }
+
     void IAuditable.WhoCreated(string? userName) => CreatedBy = userName;
 
     void IAuditable.UpdateAudit(string? userName)
