@@ -37,7 +37,7 @@ public sealed class CreateSaleCommandHandlerTests
     {
         var customer = new Customer(
             "Customer",
-            new Address("01001000", "100", "Main Street", "Downtown", "São Paulo", BrazilianState.SP));
+            "11222333000181", "21987654321", new Address("01001000", "100", "Main Street", "Downtown", "São Paulo", BrazilianState.SP));
         var company = new Company("Company", 10m);
         var seller = new Seller("Seller", "seller.login", "password");
         var product = new Product("Product", null, 50m, company.Id);
@@ -105,7 +105,7 @@ public sealed class CreateSaleCommandHandlerTests
     {
         var customer = new Customer(
             "Customer",
-            new Address("01001000", "100", "Main Street", "Downtown", "São Paulo", BrazilianState.SP));
+            "11222333000181", "21987654321", new Address("01001000", "100", "Main Street", "Downtown", "São Paulo", BrazilianState.SP));
         var company = new Company("Company", 10m);
         var otherCompany = new Company("Other Company", 5m);
         var seller = new Seller("Seller", "seller.login", "password");

@@ -70,7 +70,7 @@ public sealed class CustomerControllerTests
         var id = Guid.NewGuid();
         var address = new AddressResponse(
             "01001000", "100", "Main Street", "Downtown", "São Paulo", BrazilianState.SP);
-        var response = new CustomerResponse(id, "Test customer", address);
+        var response = new CustomerResponse(id, "Test customer", "11222333000181", "21987654321", address);
         _mediator.SendAsync(
                 Arg.Any<GetCustomerByIdQuery>(),
                 Arg.Any<CancellationToken>())
@@ -91,7 +91,7 @@ public sealed class CustomerControllerTests
         var id = Guid.NewGuid();
         var address = new AddressInput(
             "01001000", "100", "Main Street", "Downtown", "São Paulo", BrazilianState.SP);
-        var command = new CreateCustomerCommand("Test customer", address);
+        var command = new CreateCustomerCommand("Test customer", "11222333000181", "21987654321", address);
         _mediator.SendAsync(command, Arg.Any<CancellationToken>()).Returns(id);
 
         var result = await _controller.Create(command);
@@ -110,6 +110,8 @@ public sealed class CustomerControllerTests
         var command = new UpdateCustomerCommand(
             Guid.NewGuid(),
             "Updated customer",
+            "11222333000181",
+            "21987654321",
             new AddressInput(
                 "80010000", "200", "New Street", "Centro", "Curitiba", BrazilianState.PR));
 

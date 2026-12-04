@@ -30,7 +30,7 @@ public sealed class CreateCustomerCommandHandlerTests
 
         var address = new AddressInput(
             "01001000", "100", "Main Street", "Downtown", "São Paulo", BrazilianState.SP);
-        var command = new CreateCustomerCommand("Test customer", address);
+        var command = new CreateCustomerCommand("Test customer", "11222333000181", "21987654321", address);
         var result = await _handler.HandleAsync(command, CancellationToken.None);
 
         customer.Should().NotBeNull();
@@ -49,7 +49,7 @@ public sealed class CreateCustomerCommandHandlerTests
     {
         var addressInput = new AddressInput(
             "01001000", "100", address, "Downtown", "São Paulo", BrazilianState.SP);
-        var command = new CreateCustomerCommand(name, addressInput);
+        var command = new CreateCustomerCommand(name, "11222333000181", "21987654321", addressInput);
 
         Func<Task> act = async () => await _handler.HandleAsync(command, CancellationToken.None);
 

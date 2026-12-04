@@ -24,9 +24,9 @@ public sealed class GetAllCustomersQueryHandlerTests
     {
         List<Customer> customers =
         [
-            new("Customer One", new Address(
+            new("Customer One", "11222333000181", "21987654321", new Address(
                 "01001000", "100", "Street One", "Neighborhood One", "São Paulo", BrazilianState.SP)),
-            new("Customer Two", new Address(
+            new("Customer Two", "12ABC34501DE35", "21987654321", new Address(
                 "80010000", "200", "Street Two", "Neighborhood Two", "Curitiba", BrazilianState.PR))
         ];
         _repository.GetPagedAsync(1, 10, Arg.Any<CancellationToken>())

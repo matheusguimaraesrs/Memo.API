@@ -212,25 +212,37 @@ Exemplo:
 public sealed class Customer : AuditableEntity
 {
     public string Name { get; private set; } = null!;
+    public string? Cnpj { get; private set; }
+    public string? Contact { get; private set; }
     public Address Address { get; private set; } = null!;
 
     private Customer() { }
 
-    public Customer(string name, Address address)
+    public Customer(string name, string cnpj, string contact, Address address)
     {
-        Validate(name, address);
+        Validate(name, cnpj, contact, address);
         Name = name;
+        Cnpj = ValueObjects.Cnpj.Normalize(cnpj);
+        Contact = CellPhone.Normalize(contact);
         Address = address;
     }
 
-    public void Update(string name, Address address)
+    public void Update(string name, string cnpj, string contact, Address address)
     {
-        Validate(name, address);
+        Validate(name, cnpj, contact, address);
         Name = name;
+        Cnpj = ValueObjects.Cnpj.Normalize(cnpj);
+        Contact = CellPhone.Normalize(contact);
         Address = address;
     }
 }
 ```
+
+O CNPJ (numérico ou alfanumérico) é obrigatório, tem os dígitos verificadores
+conferidos, é gravado sem máscara e não pode se repetir entre clientes ativos.
+O contato é um celular obrigatório (DDD + 9 dígitos, começando por 9), também
+gravado sem máscara. As duas colunas
+aceitam nulo apenas para clientes cadastrados antes desses campos.
 
 Para atualizar o endereço, o handler cria uma nova instância de `Address` e
 substitui o Value Object inteiro no `Customer`. Os campos do endereço não
@@ -696,6 +708,8 @@ public sealed record AddressResponse(
 public sealed record CustomerResponse(
     Guid Id,
     string Name,
+    string? Cnpj,
+    string? Contact,
     AddressResponse Address);
 ```
 
@@ -710,7 +724,8 @@ AddressResponse address = new(
     customer.Address.City,
     customer.Address.State);
 
-return new CustomerResponse(customer.Id, customer.Name, address);
+return new CustomerResponse(
+    customer.Id, customer.Name, customer.Cnpj, customer.Contact, address);
 ```
 
 Commands que apenas executam uma ação podem retornar `Guid`, `bool` ou outro
@@ -752,7 +767,7 @@ Address address = new(
     request.Address.City,
     request.Address.State);
 
-Customer customer = new(request.Name, address);
+Customer customer = new(request.Name, request.Cnpj, request.Contact, address);
 ```
 
 No update, o handler cria uma nova instância de `Address` e substitui o

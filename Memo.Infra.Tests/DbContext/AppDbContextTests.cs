@@ -115,7 +115,7 @@ public sealed class AppDbContextTests
         var product = new Product("Test product", null, 25m, company.Id);
         var customer = new Customer(
             "Test customer",
-            new Address("01001000", "100", "Main Street", "Downtown", "São Paulo", BrazilianState.SP));
+            "11222333000181", "21987654321", new Address("01001000", "100", "Main Street", "Downtown", "São Paulo", BrazilianState.SP));
         var sale = new Sale(
             customer.Id,
             company.Id,
@@ -153,7 +153,7 @@ public sealed class AppDbContextTests
         var seller = new Seller("Test seller", "test.login", "test-password");
         var customer = new Customer(
             "Test customer",
-            new Address("01001000", "100", "Main Street", "Downtown", "São Paulo", BrazilianState.SP));
+            "11222333000181", "21987654321", new Address("01001000", "100", "Main Street", "Downtown", "São Paulo", BrazilianState.SP));
         var product = new Product("Test product", null, 25m, company.Id);
         var sale = new Sale(
             customer.Id,
@@ -186,7 +186,7 @@ public sealed class AppDbContextTests
         var seller = new Seller("Test seller", "test.login", "test-password");
         var customer = new Customer(
             "Test customer",
-            new Address("01001000", "100", "Main Street", "Downtown", "São Paulo", BrazilianState.SP));
+            "11222333000181", "21987654321", new Address("01001000", "100", "Main Street", "Downtown", "São Paulo", BrazilianState.SP));
         var product = new Product("Test product", null, 25m, company.Id);
         var sale = new Sale(
             customer.Id,

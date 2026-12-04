@@ -14,7 +14,7 @@ internal sealed class CreateCustomerCommandHandler(
     public async Task<Guid> HandleAsync(CreateCustomerCommand request, CancellationToken ct)
     {
         Address address = AddressMapper.ToDomain(request.Address);
-        Customer customer = new Customer(request.Name, address);
+        Customer customer = new Customer(request.Name, request.Cnpj, request.Contact, address);
 
         repository.Add(customer);
         await unitOfWork.SaveChangesAsync(ct);

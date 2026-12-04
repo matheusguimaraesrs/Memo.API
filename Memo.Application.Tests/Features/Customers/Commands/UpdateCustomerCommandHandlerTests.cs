@@ -27,12 +27,12 @@ public sealed class UpdateCustomerCommandHandlerTests
     {
         Address oldAddress = new(
             "01001000", "100", "Old Street", "Old Neighborhood", "São Paulo", BrazilianState.SP);
-        Customer customer = new("Old name", oldAddress);
+        Customer customer = new("Old name", "11222333000181", "21987654321", oldAddress);
         _repository.GetByIdAsync(customer.Id, Arg.Any<CancellationToken>()).Returns(customer);
 
         var address = new AddressInput(
             "80010000", "200", "New Street", "Centro", "Curitiba", BrazilianState.PR);
-        var command = new UpdateCustomerCommand(customer.Id, "New name", address);
+        var command = new UpdateCustomerCommand(customer.Id, "New name", "11222333000181", "21987654321", address);
         var result = await _handler.HandleAsync(command, CancellationToken.None);
 
         customer.Name.Should().Be("New name");
@@ -54,7 +54,7 @@ public sealed class UpdateCustomerCommandHandlerTests
             new UpdateCustomerCommand(
                 id,
                 "Name",
-                new AddressInput("01001000", "100", "Street", "Neighborhood", "City", BrazilianState.SP)),
+                "11222333000181", "21987654321", new AddressInput("01001000", "100", "Street", "Neighborhood", "City", BrazilianState.SP)),
             CancellationToken.None);
 
         await act.Should().ThrowAsync<EntityNotFoundException<Customer>>();

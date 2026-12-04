@@ -24,7 +24,7 @@ public sealed class UpdateSaleCommandHandlerTests
     {
         var customer = new Customer(
             "Customer",
-            new Memo.Domain.ValueObjects.Address(
+            "11222333000181", "21987654321", new Memo.Domain.ValueObjects.Address(
                 "01001000", "100", "Main Street", "Downtown", "São Paulo", BrazilianState.SP));
         var company = new Company("Company", 10m);
         var seller = new Seller("Seller", "seller.login", "password");
@@ -167,7 +167,7 @@ public sealed class UpdateSaleCommandHandlerTests
     {
         var customer = new Customer(
             "Customer",
-            new Memo.Domain.ValueObjects.Address(
+            "11222333000181", "21987654321", new Memo.Domain.ValueObjects.Address(
                 "01001000", "100", "Main Street", "Downtown", "São Paulo", BrazilianState.SP));
         var company = new Company("Company", 10m);
         var seller = new Seller("Seller", "seller.login", "password");
@@ -234,7 +234,7 @@ public sealed class UpdateSaleCommandHandlerTests
     {
         customer = new Customer(
             "Customer",
-            new Memo.Domain.ValueObjects.Address(
+            "11222333000181", "21987654321", new Memo.Domain.ValueObjects.Address(
                 "01001000", "100", "Main Street", "Downtown", "São Paulo", BrazilianState.SP));
         company = new Company("Company", 10m);
         seller = new Seller("Seller", "seller.login", "password");

@@ -20,7 +20,7 @@ internal sealed class UpdateCustomerCommandHandler(
             throw new EntityNotFoundException<Customer>();
 
         Address address = AddressMapper.ToDomain(request.Address);
-        customer.Update(request.Name, address);
+        customer.Update(request.Name, request.Cnpj, request.Contact, address);
         
         repository.Update(customer);
         await unitOfWork.SaveChangesAsync(ct);

@@ -16,7 +16,7 @@ public sealed class CustomerRepositoryTests
         string name = "Test customer",
         Address? address = null)
     {
-        return new Customer(name, address ?? new Address(
+        return new Customer(name, "11222333000181", "21987654321", address ?? new Address(
             "01001000", "100", "Main Street", "Downtown", "São Paulo", BrazilianState.SP));
     }
 
@@ -96,7 +96,7 @@ public sealed class CustomerRepositoryTests
 
         Address updatedAddress = new(
             "80010000", "200", "New Street", "Centro", "Curitiba", BrazilianState.PR);
-        customer.Update("Updated name", updatedAddress);
+        customer.Update("Updated name", "11222333000181", "21987654321", updatedAddress);
         repository.Update(customer);
         await context.SaveChangesAsync(CancellationToken.None);
 
