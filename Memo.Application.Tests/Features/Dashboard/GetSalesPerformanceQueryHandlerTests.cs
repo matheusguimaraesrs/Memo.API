@@ -24,6 +24,7 @@ public sealed class GetSalesPerformanceQueryHandlerTests
         orders.CountPlacedBetweenAsync(start, today, Arg.Any<CancellationToken>()).Returns(24);
         orders.CountPlacedBetweenAsync(start.AddYears(-1), today.AddYears(-1), Arg.Any<CancellationToken>())
             .Returns(20);
+        orders.CountCancelledBetweenAsync(start, today, Arg.Any<CancellationToken>()).Returns(3);
         GetSalesPerformanceQueryHandler handler = new(sales, orders);
 
         SalesPerformanceResponse result = await handler.HandleAsync(new GetSalesPerformanceQuery(), CancellationToken.None);
@@ -31,6 +32,9 @@ public sealed class GetSalesPerformanceQueryHandlerTests
         result.Orders.Should().Be(24);
         result.PreviousOrders.Should().Be(20);
         result.MonthlyOrderAverage.Should().Be(Math.Round(24m / today.Month, 1));
+        result.CancelledOrders.Should().Be(3);
+        result.PreviousCancelledOrders.Should().Be(0);
+        result.MonthlyCancelledAverage.Should().Be(Math.Round(3m / today.Month, 1));
         result.Revenue.Should().Be(0);
     }
 

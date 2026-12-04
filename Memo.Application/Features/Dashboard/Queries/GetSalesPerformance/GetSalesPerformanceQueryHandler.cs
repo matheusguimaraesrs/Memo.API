@@ -27,15 +27,23 @@ internal sealed class GetSalesPerformanceQueryHandler(
         int orders = await orderRepository.CountPlacedBetweenAsync(start, today, ct);
         int previousOrders = await orderRepository.CountPlacedBetweenAsync(previousStart, previousEnd, ct);
 
+        int cancelled = await orderRepository.CountCancelledBetweenAsync(start, today, ct);
+        int previousCancelled = await orderRepository.CountCancelledBetweenAsync(previousStart, previousEnd, ct);
+
         return new SalesPerformanceResponse(
             today.Year,
             SumPaidBetween(paid, start, today),
             SumPaidBetween(paid, previousStart, previousEnd),
             orders,
             previousOrders,
-            // O mês corrente conta como um mês da média.
-            Math.Round((decimal)orders / today.Month, 1));
+            MonthlyAverage(orders, today),
+            cancelled,
+            previousCancelled,
+            MonthlyAverage(cancelled, today));
     }
+
+    // O mês corrente conta como um mês da média.
+    private static decimal MonthlyAverage(int count, DateOnly today) => Math.Round((decimal)count / today.Month, 1);
 
     // Vale a data do recebimento; o que está faturado e em aberto ainda não é receita.
     private static decimal SumPaidBetween(IEnumerable<Installment> paid, DateOnly from, DateOnly to) =>

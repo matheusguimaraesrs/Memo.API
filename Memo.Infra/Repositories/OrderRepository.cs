@@ -40,15 +40,18 @@ internal sealed class OrderRepository(AppDbContext context, IPaginationService p
             .Include(order => order.Items)
             .FirstOrDefaultAsync(order => order.SaleId == saleId, ct);
 
-    public Task<int> CountPlacedBetweenAsync(DateOnly from, DateOnly to, CancellationToken ct)
+    public Task<int> CountPlacedBetweenAsync(DateOnly from, DateOnly to, CancellationToken ct) =>
+        OrderedBetween(from, to).CountAsync(order => order.Status != OrderStatus.CANCELLED, ct);
+
+    public Task<int> CountCancelledBetweenAsync(DateOnly from, DateOnly to, CancellationToken ct) =>
+        OrderedBetween(from, to).CountAsync(order => order.Status == OrderStatus.CANCELLED, ct);
+
+    private IQueryable<Order> OrderedBetween(DateOnly from, DateOnly to)
     {
         DateTime start = from.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
         DateTime end = to.AddDays(1).ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
 
-        return context.Orders.CountAsync(
-            order => order.Status != OrderStatus.CANCELLED &&
-                order.OrderDate >= start && order.OrderDate < end,
-            ct);
+        return context.Orders.Where(order => order.OrderDate >= start && order.OrderDate < end);
     }
 
     public Order Add(Order order)

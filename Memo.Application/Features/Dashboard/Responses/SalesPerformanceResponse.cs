@@ -7,4 +7,7 @@ public sealed record SalesPerformanceResponse(
     decimal PreviousRevenue,
     int Orders,
     int PreviousOrders,
-    decimal MonthlyOrderAverage);
+    decimal MonthlyOrderAverage,
+    int CancelledOrders,
+    int PreviousCancelledOrders,
+    decimal MonthlyCancelledAverage);
