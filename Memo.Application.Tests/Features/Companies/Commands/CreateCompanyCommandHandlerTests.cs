@@ -75,11 +75,11 @@ public sealed class CreateCompanyCommandHandlerTests
     }
 
     [Fact]
-    public void Validator_ZeroCommission_IsValid()
+    public void Validator_ZeroCommission_IsInvalid()
     {
         var result = new CreateCompanyValidator()
             .Validate(new CreateCompanyCommand("Valid Name", 0));
 
-        result.IsValid.Should().BeTrue();
+        result.IsValid.Should().BeFalse();
     }
 }

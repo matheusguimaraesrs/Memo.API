@@ -401,7 +401,7 @@ A validação ocorre em dois níveis:
 A entidade `Company`, por exemplo, garante que:
 
 - o nome não seja vazio;
-- a comissão esteja entre `0` e `100`.
+- a comissão seja maior que `0` e no máximo `100`.
 
 Índices únicos de entidades com soft-delete devem considerar somente registros
 ativos. Por exemplo:

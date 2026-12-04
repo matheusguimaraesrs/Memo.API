@@ -27,7 +27,7 @@ public sealed class Sale : AuditableEntity
         _installments.Any(installment => installment.IsPaid) &&
         _installments.Any(installment => !installment.IsPaid);
     public bool IsOverdue => _installments.Any(installment =>
-        !installment.IsPaid && installment.DueDate < DateOnly.FromDateTime(DateTime.UtcNow));
+        !installment.IsPaid && installment.DueDate < BusinessCalendar.Today);
     public bool IsPaid => _installments.Count > 0 && _installments.All(installment => installment.IsPaid);
 
     private Sale() { }
@@ -137,12 +137,7 @@ public sealed class Sale : AuditableEntity
         if (termsChanged && _installments.Any(installment => installment.IsPaid))
             throw new DomainException("Não é possível alterar a forma de pagamento com parcelas pagas.");
         if (Invoice is not null)
-            EnsureScheduleValid(
-                installmentCount,
-                firstInstallmentDueDate,
-                installmentIntervalDays,
-                cashDueDate,
-                Amount);
+            EnsureScheduleValid(installmentCount, firstInstallmentDueDate, installmentIntervalDays, cashDueDate, Amount);
 
         InstallmentCount = installmentCount;
         FirstInstallmentDueDate = installmentCount > 1 ? firstInstallmentDueDate : null;
@@ -168,21 +163,12 @@ public sealed class Sale : AuditableEntity
             throw new DomainException("O número da nota fiscal é obrigatório.");
         if (billingDate == default || billingDate > DateOnly.FromDateTime(DateTime.UtcNow))
             throw new DomainException("A data de faturamento é obrigatória e não pode ser futura.");
+        
         bool hasHistoricalInstallments = _installments.Count > 0;
-        EnsurePaymentDatesNotBefore(
-            billingDate,
-            InstallmentCount,
-            FirstInstallmentDueDate,
-            CashDueDate);
+        EnsurePaymentDatesNotBefore(billingDate, InstallmentCount, FirstInstallmentDueDate, CashDueDate);
+        
         if (!hasHistoricalInstallments)
-        {
-            EnsureScheduleValid(
-                InstallmentCount,
-                FirstInstallmentDueDate,
-                InstallmentIntervalDays,
-                CashDueDate,
-                Amount);
-        }
+            EnsureScheduleValid(InstallmentCount, FirstInstallmentDueDate, InstallmentIntervalDays, CashDueDate, Amount);
 
         Invoice = new Invoice(Id, invoiceNumber.Trim(), billingDate);
         if (!hasHistoricalInstallments)

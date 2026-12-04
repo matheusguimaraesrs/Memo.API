@@ -158,7 +158,7 @@ da exceção como `Detail`, porque essa mensagem descreve a regra que foi
 violada, por exemplo:
 
 ```csharp
-throw new DomainException("Commission must be between 0% and 100%.");
+throw new DomainException("Commission must be greater than 0% and at most 100%.");
 ```
 
 O resultado será um `ProblemDetails` com status `422`, título

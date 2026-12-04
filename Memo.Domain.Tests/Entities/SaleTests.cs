@@ -1,4 +1,5 @@
 using FluentAssertions;
+using Memo.Domain.Common;
 using Memo.Domain.Entities;
 using Memo.Domain.Enums;
 using Memo.Domain.Exceptions;
@@ -113,7 +114,7 @@ public sealed class SaleTests
     [Fact]
     public void IsOverdue_OnlyIncludesUnpaidInstallmentsPastTheirDueDate()
     {
-        DateOnly today = DateOnly.FromDateTime(DateTime.UtcNow);
+        DateOnly today = BusinessCalendar.Today;
         DateOnly billingDate = today.AddDays(-2);
         Sale sale = new(
             Guid.NewGuid(),
@@ -141,7 +142,7 @@ public sealed class SaleTests
     [Fact]
     public void IsOverdue_ClearsWhenOverdueInstallmentIsPaidAndRemainingAreNotOverdue()
     {
-        DateOnly today = DateOnly.FromDateTime(DateTime.UtcNow);
+        DateOnly today = BusinessCalendar.Today;
         DateOnly billingDate = today.AddDays(-2);
         Sale sale = new(
             Guid.NewGuid(),
@@ -165,7 +166,7 @@ public sealed class SaleTests
     [Fact]
     public void IsOverdue_IsFalseOnTheDueDate()
     {
-        DateOnly today = DateOnly.FromDateTime(DateTime.UtcNow);
+        DateOnly today = BusinessCalendar.Today;
         Sale sale = CreateSale(amount: 10m);
         sale.ConfigurePaymentTerms(1, null, 0, today, today);
         sale.RegisterInvoice("NF-123", today);

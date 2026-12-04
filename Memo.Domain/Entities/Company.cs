@@ -30,7 +30,7 @@ public sealed class Company : AuditableEntity
     {
         if (string.IsNullOrWhiteSpace(name))
             throw new DomainException("O nome da empresa não pode ser nulo ou vazio.");
-        if (commission < 0 || commission > 100)
-            throw new DomainException("A comissão deve estar entre 0% e 100%.");
+        if (commission <= 0 || commission > 100)
+            throw new DomainException("A comissão deve ser maior que 0% e no máximo 100%.");
     }
 }

@@ -14,8 +14,8 @@ internal sealed class CreateCompanyValidator : AbstractValidator<CreateCompanyCo
             .NotNull().WithMessage("Comissão é obrigatória.");
 
         RuleFor(company => company.CommissionPercentage)
-            .Must(commission => commission is >= 0m and <= 100m)
+            .Must(commission => commission is > 0m and <= 100m)
             .When(company => company.CommissionPercentage.HasValue)
-            .WithMessage("A comissão deve estar entre 0% e 100%.");
+            .WithMessage("A comissão deve ser maior que 0% e no máximo 100%.");
     }
 }

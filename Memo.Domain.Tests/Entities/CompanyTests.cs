@@ -62,6 +62,30 @@ public sealed class CompanyTests
         action.Should().Throw<DomainException>();
     }
 
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    [InlineData(101)]
+    public void Create_WithInvalidCommission(int commission)
+    {
+        Action action = () => new Company("test name", commission);
+        action.Should().Throw<DomainException>();
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    [InlineData(101)]
+    public void Update_WithInvalidCommission(int commission)
+    {
+        Company company = CreateCompany();
+
+        Action action = () => company.Update("New Name", commission);
+
+        action.Should().Throw<DomainException>();
+        company.CommissionPercentage.Should().Be(80);
+    }
+
     [Fact]
     public void SoftDelete_WithValidParameters()
     {
