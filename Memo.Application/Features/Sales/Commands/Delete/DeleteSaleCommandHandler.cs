@@ -19,8 +19,12 @@ internal sealed class DeleteSaleCommandHandler(
 
         sale.EnsureCanBeDeleted();
         repository.Delete(sale);
-        // O pedido que gerou a venda volta a ficar em aberto.
-        (await orderRepository.GetBySaleIdAsync(sale.Id, ct))?.Reopen();
+        Order? order = await orderRepository.GetBySaleIdAsync(sale.Id, ct);
+        // O pedido que gerou a venda volta a ficar em aberto, a menos que já tenha sido cancelado com ela.
+        if (sale.IsCancelled)
+            order?.UnlinkCancelledSale();
+        else
+            order?.Reopen();
         await unitOfWork.SaveChangesAsync(ct);
 
         return sale.Id;

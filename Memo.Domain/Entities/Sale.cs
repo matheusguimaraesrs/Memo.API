@@ -26,6 +26,8 @@ public sealed class Sale : AuditableEntity
     public int InstallmentIntervalDays { get; private set; }
     public DateOnly? CashDueDate { get; private set; }
     public Invoice? Invoice { get; private set; }
+    public DateTimeOffset? CancelledAt { get; private set; }
+    public bool IsCancelled => CancelledAt.HasValue;
     public IReadOnlyCollection<SaleItem> Items => _items.AsReadOnly();
     public IReadOnlyCollection<Installment> Installments => _installments.AsReadOnly();
     public bool IsPartiallyPaid =>
@@ -68,6 +70,7 @@ public sealed class Sale : AuditableEntity
         decimal commissionPercentage,
         bool isFullLoad = false)
     {
+        EnsureNotCancelled();
         Validate(customerId, companyId, sellerId, saleDate, typeSale, items, commissionPercentage);
         decimal updatedAmount = CalculateAmount(typeSale, items, isFullLoad);
         bool amountChanged = updatedAmount != Amount;
@@ -108,6 +111,7 @@ public sealed class Sale : AuditableEntity
         DateOnly? cashDueDate = null,
         DateOnly? minimumPaymentDate = null)
     {
+        EnsureNotCancelled();
         if (installmentCount is < 1 or > 12)
             throw new DomainException("A quantidade de parcelas deve estar entre 1 e 12.");
         if (installmentCount == 1 && installmentIntervalDays != 0)
@@ -164,6 +168,7 @@ public sealed class Sale : AuditableEntity
 
     public Invoice RegisterInvoice(string invoiceNumber, DateOnly billingDate)
     {
+        EnsureNotCancelled();
         if (TypeSale == TypeSale.FREE_SAMPLE || Amount <= 0)
             throw new DomainException("Não é possível faturar uma amostra grátis ou uma venda sem valor.");
         if (Invoice is not null)
@@ -188,6 +193,24 @@ public sealed class Sale : AuditableEntity
     public void RemoveInstallmentPlan(DateOnly cashDueDate)
     {
         ConfigurePaymentTerms(1, null, 0, cashDueDate);
+    }
+
+    /// <summary>A venda permanece no histórico, com itens e nota, mas sem parcelas a receber.</summary>
+    public void Cancel()
+    {
+        EnsureNotCancelled();
+        if (_installments.Any(installment => installment.IsPaid))
+            throw new DomainException(
+                "Não é possível cancelar uma venda que possui parcelas pagas. Desmarque os pagamentos antes.");
+
+        _installments.Clear();
+        CancelledAt = DateTimeOffset.UtcNow;
+    }
+
+    public void EnsureNotCancelled()
+    {
+        if (IsCancelled)
+            throw new DomainException("Esta venda está cancelada.");
     }
 
     public void EnsureCanBeDeleted()

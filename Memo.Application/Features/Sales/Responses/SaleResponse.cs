@@ -21,4 +21,5 @@ public sealed record SaleResponse(
     bool IsPartiallyPaid,
     bool IsPaid,
     bool IsFullLoad,
-    decimal TotalWeightKg);
+    decimal TotalWeightKg,
+    bool IsCancelled);

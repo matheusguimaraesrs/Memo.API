@@ -113,6 +113,22 @@ public sealed class Order : AuditableEntity
         ReplaceItems(sale.Items.Select(item => new OrderItem(Id, item, item.UnitPrice)));
     }
 
+    /// <summary>O cancelamento da venda gerada encerra também o pedido.</summary>
+    public void CancelWithSale(Sale sale)
+    {
+        if (Status != OrderStatus.BILLED || SaleId != sale.Id)
+            throw new DomainException("A venda não pertence a este pedido faturado.");
+        Status = OrderStatus.CANCELLED;
+    }
+
+    /// <summary>Solta o vínculo quando uma venda já cancelada é excluída.</summary>
+    public void UnlinkCancelledSale()
+    {
+        if (Status != OrderStatus.CANCELLED)
+            throw new DomainException("Somente um pedido cancelado pode ser desvinculado da venda.");
+        SaleId = null;
+    }
+
     /// <summary>Volta a ficar em aberto quando a venda gerada é excluída.</summary>
     public void Reopen()
     {

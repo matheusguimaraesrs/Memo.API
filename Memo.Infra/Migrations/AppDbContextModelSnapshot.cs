@@ -546,6 +546,9 @@ namespace Memo.Infra.Migrations
                         .HasPrecision(12, 2)
                         .HasColumnType("numeric(12,2)");
 
+                    b.Property<DateTimeOffset?>("CancelledAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<DateOnly?>("CashDueDate")
                         .HasColumnType("date");
 

@@ -48,5 +48,6 @@ internal sealed class GetAllSalesQueryHandler(ISaleRepository repository)
         sale.IsPartiallyPaid,
         sale.IsPaid,
         sale.IsFullLoad,
-        sale.TotalWeightKg);
+        sale.TotalWeightKg,
+        sale.IsCancelled);
 }
