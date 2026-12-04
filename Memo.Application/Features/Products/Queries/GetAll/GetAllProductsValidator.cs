@@ -14,5 +14,8 @@ internal sealed class GetAllProductsValidator : AbstractValidator<GetAllProducts
 
         RuleFor(query => query.Search)
             .MaximumLength(100).WithMessage("A pesquisa deve ter no máximo 100 caracteres.");
+
+        RuleFor(query => query.Line)
+            .MaximumLength(50).WithMessage("A linha deve ter no máximo 50 caracteres.");
     }
 }

@@ -16,6 +16,7 @@ internal sealed class GetAllProductsQueryHandler(IProductRepository repository)
             request.PageSize,
             request.Search,
             request.CompanyId,
+            request.Line,
             ct);
 
         IReadOnlyList<ProductResponse> products = pagedList.Items

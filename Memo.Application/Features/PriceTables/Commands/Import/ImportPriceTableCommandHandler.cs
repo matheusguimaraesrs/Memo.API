@@ -23,11 +23,20 @@ internal sealed class ImportPriceTableCommandHandler(
         Dictionary<string, Product> activeByCode = (await productRepository.GetByCompanyIdAsync(request.CompanyId, ct))
             .ToDictionary(product => product.Code, StringComparer.OrdinalIgnoreCase);
 
+        // Só quem ainda não está cadastrado pode ficar de fora; os demais acompanham a tabela.
+        HashSet<string> excluded = new(request.ExcludedCodes ?? [], StringComparer.OrdinalIgnoreCase);
+        excluded.ExceptWith(activeByCode.Keys);
+        if (imported.Products.All(item => excluded.Contains(item.Code)))
+            throw new DomainException("Mantenha ao menos um produto para importar.");
+
         // A prévia executa as mesmas regras da importação; só não grava.
         var entries = new List<PriceTableEntry>();
         var products = new List<ImportedProductResponse>();
         foreach (ImportedProduct item in imported.Products)
         {
+            if (excluded.Contains(item.Code))
+                continue;
+
             (Guid productId, ImportStatus status) = await SaveProductAsync(
                 item, request.CompanyId, activeByCode.GetValueOrDefault(item.Code), ct);
             entries.Add(new PriceTableEntry(productId, item.TierPrices, item.FullLoadPrice));

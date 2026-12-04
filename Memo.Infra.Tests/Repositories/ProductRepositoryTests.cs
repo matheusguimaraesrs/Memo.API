@@ -33,6 +33,26 @@ public sealed class ProductRepositoryTests
     }
 
     [Fact]
+    public async Task GetPagedAndLines_FilterByLine()
+    {
+        await using var context = DbContextFactory.Create();
+        var companyId = Guid.NewGuid();
+        context.Products.AddRange(
+            new Product("1", "5kg", "A", null, 25m, companyId),
+            new Product("2", "5KG", "B", null, 25m, companyId),
+            new Product("3", "MASSAS", "C", null, 6m, companyId),
+            new Product("4", "FERMENTO", "D", null, 2m, Guid.NewGuid()));
+        await context.SaveChangesAsync(CancellationToken.None);
+        var repository = CreateRepository(context);
+
+        var page = await repository.GetPagedAsync(1, 10, null, companyId, "5kg", CancellationToken.None);
+        var lines = await repository.GetLinesAsync(companyId, CancellationToken.None);
+
+        page.Items.Select(product => product.Code).Should().Equal("1", "2");
+        lines.Should().HaveCount(2).And.Contain("MASSAS");
+    }
+
+    [Fact]
     public async Task Should_Create_Product()
     {
         await using var context = DbContextFactory.Create();
@@ -93,6 +113,7 @@ public sealed class ProductRepositoryTests
             20,
             null,
             null,
+            null,
             CancellationToken.None);
 
         result.Items.Should().HaveCount(3);
@@ -128,6 +149,7 @@ public sealed class ProductRepositoryTests
             10,
             search,
             filterByCompany ? companyId : null,
+            null,
             CancellationToken.None);
 
         result.Items.Select(product => product.Name).Should().Equal(expectedNames);

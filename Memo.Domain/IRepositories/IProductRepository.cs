@@ -10,7 +10,9 @@ public interface IProductRepository
         int pageSize,
         string? search,
         Guid? companyId,
+        string? line,
         CancellationToken ct);
+    Task<IReadOnlyList<string>> GetLinesAsync(Guid? companyId, CancellationToken ct);
     Task<IReadOnlyList<Product>> GetByIdsIncludingDeletedAsync(IReadOnlyCollection<Guid> ids, CancellationToken ct);
     Task<Product?> GetByIdAsync(Guid id, CancellationToken ct);
     Task<IReadOnlyList<Product>> GetByCompanyIdAsync(Guid companyId, CancellationToken ct);

@@ -22,16 +22,17 @@ public sealed class PriceTablesController(IMediator mediator) : ControllerBase
     [HttpPost("import")]
     [RequestSizeLimit(6 * 1024 * 1024)]
     [EndpointSummary("Importar a tabela de preços de um PDF")]
-    [EndpointDescription("Lê o PDF e devolve a prévia. Com apply=true, grava os produtos e a tabela da empresa.")]
+    [EndpointDescription("Lê o PDF e devolve a prévia. Com apply=true, grava os produtos e a tabela da empresa, exceto os produtos não cadastrados informados em excludedCodes.")]
     public async Task<IActionResult> Import(
         Guid companyId,
         IFormFile file,
         [FromQuery] bool apply = false,
+        [FromForm] string[]? excludedCodes = null,
         CancellationToken ct = default)
     {
         using var content = new MemoryStream();
         await file.CopyToAsync(content, ct);
-        var result = await mediator.SendAsync(new ImportPriceTableCommand(companyId, content.ToArray(), apply), ct);
+        var result = await mediator.SendAsync(new ImportPriceTableCommand(companyId, content.ToArray(), apply, excludedCodes), ct);
         return Ok(result);
     }
 

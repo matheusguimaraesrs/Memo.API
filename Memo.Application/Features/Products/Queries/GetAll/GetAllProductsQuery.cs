@@ -8,4 +8,5 @@ public sealed record GetAllProductsQuery(
     int Page,
     int PageSize,
     string? Search = null,
-    Guid? CompanyId = null) : IRequest<PagedList<ProductResponse>>;
+    Guid? CompanyId = null,
+    string? Line = null) : IRequest<PagedList<ProductResponse>>;

@@ -4,6 +4,7 @@ using Memo.Application.Features.Products.Commands.Delete;
 using Memo.Application.Features.Products.Commands.Update;
 using Memo.Application.Features.Products.Queries.GetAll;
 using Memo.Application.Features.Products.Queries.GetById;
+using Memo.Application.Features.Products.Queries.GetLines;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Memo.API.Controllers;
@@ -14,16 +15,28 @@ public sealed class ProductController(IMediator mediator) : ControllerBase
 {
     [HttpGet]
     [EndpointSummary("Listar produtos paginado")]
-    [EndpointDescription("Retorna uma lista paginada de produtos ativos, com pesquisa por código, linha, nome ou descrição e filtro por empresa.")]
+    [EndpointDescription("Retorna uma lista paginada de produtos ativos, com pesquisa por código, linha, nome ou descrição e filtros por empresa e por linha.")]
     public async Task<IActionResult> GetAllPaged(
         [FromQuery] int page = 1,
         [FromQuery] int pageSize = 10,
         [FromQuery] string? search = null,
         [FromQuery] Guid? companyId = null,
+        [FromQuery] string? line = null,
         CancellationToken ct = default)
     {
         var result = await mediator.SendAsync(
-            new GetAllProductsQuery(page, pageSize, search, companyId), ct);
+            new GetAllProductsQuery(page, pageSize, search, companyId, line), ct);
+        return Ok(result);
+    }
+
+    [HttpGet("lines")]
+    [EndpointSummary("Listar linhas de produtos")]
+    [EndpointDescription("Retorna as linhas dos produtos ativos, opcionalmente de uma empresa.")]
+    public async Task<IActionResult> GetLines(
+        [FromQuery] Guid? companyId = null,
+        CancellationToken ct = default)
+    {
+        var result = await mediator.SendAsync(new GetProductLinesQuery(companyId), ct);
         return Ok(result);
     }
 

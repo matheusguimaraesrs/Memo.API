@@ -14,12 +14,19 @@ internal sealed class ProductRepository(AppDbContext context, IPaginationService
         int pageSize,
         string? search,
         Guid? companyId,
+        string? line,
         CancellationToken ct)
     {
         IQueryable<Product> query = context.Products.AsNoTracking();
 
         if (companyId.HasValue)
             query = query.Where(product => product.CompanyId == companyId.Value);
+
+        if (!string.IsNullOrWhiteSpace(line))
+        {
+            string normalizedLine = line.Trim().ToLower();
+            query = query.Where(product => product.Line.ToLower() == normalizedLine);
+        }
 
         if (!string.IsNullOrWhiteSpace(search))
         {
@@ -37,6 +44,22 @@ internal sealed class ProductRepository(AppDbContext context, IPaginationService
             .ThenBy(product => product.Id);
 
         return await pagination.PaginateAsync(query, page, pageSize, ct);
+    }
+
+    public async Task<IReadOnlyList<string>> GetLinesAsync(Guid? companyId, CancellationToken ct)
+    {
+        List<string> lines = await context.Products
+            .AsNoTracking()
+            .Where(product => companyId == null || product.CompanyId == companyId)
+            .Select(product => product.Line)
+            .Distinct()
+            .ToListAsync(ct);
+
+        // O filtro ignora maiúsculas e minúsculas, então a lista também.
+        return lines
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .Order(StringComparer.OrdinalIgnoreCase)
+            .ToList();
     }
 
     public async Task<IReadOnlyList<Product>> GetByIdsIncludingDeletedAsync(
