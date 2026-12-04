@@ -25,6 +25,7 @@ public sealed class AppDbContext : DbContext
     public DbSet<Invoice> Invoices => Set<Invoice>();
     public DbSet<Order> Orders => Set<Order>();
     public DbSet<OrderItem> OrderItems => Set<OrderItem>();
+    public DbSet<SalesGoal> SalesGoals => Set<SalesGoal>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

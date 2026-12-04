@@ -13,5 +13,7 @@ public interface IOrderRepository
     Task<int> CountPlacedBetweenAsync(DateOnly from, DateOnly to, CancellationToken ct);
     /// <summary>Pedidos cancelados com data no intervalo, incluindo os extremos.</summary>
     Task<int> CountCancelledBetweenAsync(DateOnly from, DateOnly to, CancellationToken ct);
+    /// <summary>Todos os pedidos, sem itens, para os indicadores.</summary>
+    Task<IReadOnlyList<Order>> GetAllAsync(CancellationToken ct);
     Order Add(Order order);
 }

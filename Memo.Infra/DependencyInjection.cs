@@ -30,6 +30,7 @@ public static class DependencyInjection
         services.AddScoped<ISaleRepository, SaleRepository>();
         services.AddScoped<IOrderRepository, OrderRepository>();
         services.AddScoped<IInstallmentRepository, InstallmentRepository>();
+        services.AddScoped<ISalesGoalRepository, SalesGoalRepository>();
 
         // Singleton para o cache da cotação valer para todas as requisições.
         services.AddSingleton<IDollarQuoteProvider>(_ => new AwesomeApiDollarQuoteProvider(

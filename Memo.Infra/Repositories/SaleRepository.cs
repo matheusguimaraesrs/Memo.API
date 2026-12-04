@@ -28,6 +28,13 @@ internal sealed class SaleRepository(AppDbContext context, IPaginationService pa
             .Include(sale => sale.Installments)
             .ToListAsync(ct);
 
+    public async Task<IReadOnlyList<Sale>> GetAllWithBillingAsync(CancellationToken ct) =>
+        await context.Sales
+            .AsNoTracking()
+            .Include(sale => sale.Invoice)
+            .Include(sale => sale.Installments)
+            .ToListAsync(ct);
+
     public async Task<IReadOnlyList<Sale>> GetOverdueAsync(DateOnly today, CancellationToken ct) =>
         await context.Sales
             .AsNoTracking()

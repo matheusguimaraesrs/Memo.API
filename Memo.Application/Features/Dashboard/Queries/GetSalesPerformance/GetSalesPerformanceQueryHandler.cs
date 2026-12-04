@@ -20,10 +20,6 @@ internal sealed class GetSalesPerformanceQueryHandler(
         DateOnly previousEnd = today.AddYears(-1);
 
         IReadOnlyList<Sale> sales = await saleRepository.GetInvoicedWithInstallmentsAsync(ct);
-        Installment[] paid = sales
-            .SelectMany(sale => sale.Installments)
-            .Where(installment => installment.IsPaid)
-            .ToArray();
         int orders = await orderRepository.CountPlacedBetweenAsync(start, today, ct);
         int previousOrders = await orderRepository.CountPlacedBetweenAsync(previousStart, previousEnd, ct);
 
@@ -32,8 +28,8 @@ internal sealed class GetSalesPerformanceQueryHandler(
 
         return new SalesPerformanceResponse(
             today.Year,
-            SumPaidBetween(paid, start, today),
-            SumPaidBetween(paid, previousStart, previousEnd),
+            PaidRevenue.Between(sales, start, today),
+            PaidRevenue.Between(sales, previousStart, previousEnd),
             orders,
             previousOrders,
             MonthlyAverage(orders, today),
@@ -44,14 +40,4 @@ internal sealed class GetSalesPerformanceQueryHandler(
 
     // O mês corrente conta como um mês da média.
     private static decimal MonthlyAverage(int count, DateOnly today) => Math.Round((decimal)count / today.Month, 1);
-
-    // Vale a data do recebimento; o que está faturado e em aberto ainda não é receita.
-    private static decimal SumPaidBetween(IEnumerable<Installment> paid, DateOnly from, DateOnly to) =>
-        paid
-            .Where(installment =>
-            {
-                DateOnly paidOn = BusinessCalendar.ToDate(installment.PaidAt!.Value);
-                return paidOn >= from && paidOn <= to;
-            })
-            .Sum(installment => installment.InstallmentValue);
 }

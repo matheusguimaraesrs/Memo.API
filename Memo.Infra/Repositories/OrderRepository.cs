@@ -54,6 +54,9 @@ internal sealed class OrderRepository(AppDbContext context, IPaginationService p
         return context.Orders.Where(order => order.OrderDate >= start && order.OrderDate < end);
     }
 
+    public async Task<IReadOnlyList<Order>> GetAllAsync(CancellationToken ct) =>
+        await context.Orders.AsNoTracking().ToListAsync(ct);
+
     public Order Add(Order order)
     {
         context.Orders.Add(order);

@@ -1,5 +1,8 @@
 using Memo.Application.Common.CQRS;
+using Memo.Application.Features.Dashboard.Commands.SaveSalesGoals;
+using Memo.Application.Features.Dashboard.Queries.GetMonthlySales;
 using Memo.Application.Features.Dashboard.Queries.GetSalesCashFlow;
+using Memo.Application.Features.Dashboard.Queries.GetSalesGoals;
 using Memo.Application.Features.Dashboard.Queries.GetSalesPerformance;
 using Memo.Application.Features.Dashboard.Queries.GetSalesRankings;
 using Memo.Application.Features.Dashboard.Responses;
@@ -31,6 +34,36 @@ public sealed class DashboardController(IMediator mediator) : ControllerBase
     {
         SalesPerformanceResponse result = await mediator.SendAsync(new GetSalesPerformanceQuery(), ct);
         return Ok(result);
+    }
+
+    [HttpGet("monthly-sales")]
+    [EndpointSummary("Obter movimento mensal do ano")]
+    [EndpointDescription("Retorna pedidos, faturados, pagos e cancelados de cada mês, em quantidade e valor.")]
+    [ProducesResponseType<MonthlySalesResponse>(StatusCodes.Status200OK)]
+    public async Task<ActionResult<MonthlySalesResponse>> GetMonthlySales(CancellationToken ct)
+    {
+        MonthlySalesResponse result = await mediator.SendAsync(new GetMonthlySalesQuery(), ct);
+        return Ok(result);
+    }
+
+    [HttpGet("sales-goals")]
+    [EndpointSummary("Obter metas do ano")]
+    [EndpointDescription("Retorna a meta mensal e a anual do ano corrente e o valor recebido no mês e no ano.")]
+    [ProducesResponseType<SalesGoalsResponse>(StatusCodes.Status200OK)]
+    public async Task<ActionResult<SalesGoalsResponse>> GetSalesGoals(CancellationToken ct)
+    {
+        SalesGoalsResponse result = await mediator.SendAsync(new GetSalesGoalsQuery(), ct);
+        return Ok(result);
+    }
+
+    [HttpPut("sales-goals")]
+    [EndpointSummary("Definir meta mensal")]
+    [EndpointDescription("Grava a meta mensal de um ano; a anual equivale a doze meses.")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<IActionResult> SaveSalesGoals([FromBody] SaveSalesGoalsCommand command, CancellationToken ct)
+    {
+        await mediator.SendAsync(command, ct);
+        return NoContent();
     }
 
     [HttpGet("sales-rankings")]
