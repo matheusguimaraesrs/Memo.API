@@ -10,6 +10,37 @@ namespace Memo.Infra.Tests.Repositories;
 
 public sealed class SaleRepositoryTests
 {
+    [Theory]
+    [InlineData(-1, true, false, true)]
+    [InlineData(0, true, false, false)]
+    [InlineData(1, true, false, false)]
+    [InlineData(-1, true, true, false)]
+    [InlineData(-1, false, false, false)]
+    public async Task Should_Return_Only_Invoiced_Sales_With_Overdue_Unpaid_Installments(
+        int dueInDays,
+        bool invoiced,
+        bool paid,
+        bool expected)
+    {
+        await using var context = DbContextFactory.Create();
+        var repository = new SaleRepository(context, new PaginationService());
+        DateOnly today = new(2026, 6, 15);
+        var sale = new Sale(
+            Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), new DateTime(2020, 1, 1, 12, 0, 0, DateTimeKind.Utc), TypeSale.SALE,
+            [new SaleItem(Guid.NewGuid(), 1, 10m)], 10m);
+        sale.ConfigurePaymentTerms(1, null, 0, today.AddDays(dueInDays));
+        if (invoiced)
+            sale.RegisterInvoice("NF-1", new DateOnly(2020, 1, 1));
+        if (paid)
+            sale.Installments.Single().MarkAsPaid(DateTimeOffset.UtcNow);
+        repository.Add(sale);
+        await context.SaveChangesAsync(CancellationToken.None);
+
+        var result = await repository.GetOverdueAsync(today, CancellationToken.None);
+
+        result.Should().HaveCount(expected ? 1 : 0);
+    }
+
     [Fact]
     public async Task Should_Persist_Invoice_And_Rebuild_Receivables_When_Terms_Change()
     {
