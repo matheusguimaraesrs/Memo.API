@@ -30,7 +30,19 @@ internal sealed class CreateProductCommandHandler(
             request.WeightKg,
             companyId);
 
-        repository.Add(product);
+        // Um registro idêntico excluído é restaurado em vez de duplicado.
+        Product? deleted = await repository.GetDeletedByCodeAsync(companyId, product.Code, ct);
+        if (deleted is null)
+        {
+            repository.Add(product);
+        }
+        else
+        {
+            deleted.Update(request.Code, request.Line, request.Name, request.Description, request.WeightKg, companyId);
+            deleted.Restore();
+            product = deleted;
+        }
+
         await unitOfWork.SaveChangesAsync(ct);
 
         return product.Id;

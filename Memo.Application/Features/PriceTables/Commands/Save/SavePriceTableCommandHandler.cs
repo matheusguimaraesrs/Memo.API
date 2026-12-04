@@ -34,6 +34,11 @@ internal sealed class SavePriceTableCommandHandler(
         }
         else
         {
+            Guid[] addedProductIds = entries
+                .Select(entry => entry.ProductId)
+                .Except(table.Items.Select(item => item.ProductId))
+                .ToArray();
+            table.RestoreItems(await repository.GetDeletedItemsAsync(table.Id, addedProductIds, ct) ?? []);
             table.Update(request.Name, request.ReferenceMonth, request.TierStartsKg, entries);
         }
 

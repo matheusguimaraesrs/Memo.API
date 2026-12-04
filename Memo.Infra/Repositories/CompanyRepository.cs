@@ -41,6 +41,16 @@ internal sealed class CompanyRepository(AppDbContext context, IPaginationService
             .FirstOrDefaultAsync(company => company.Id == id, ct);
     }
 
+    public Task<Company?> GetDeletedByNameAsync(string name, CancellationToken ct)
+    {
+        string normalizedName = name.Trim().ToLower();
+        return context.Companies
+            .IgnoreQueryFilters()
+            .Where(company => company.IsDeleted && company.Name.Trim().ToLower() == normalizedName)
+            .OrderByDescending(company => company.DeletedAt)
+            .FirstOrDefaultAsync(ct);
+    }
+
     public Company Add(Company company)
     {
         context.Companies.Add(company);

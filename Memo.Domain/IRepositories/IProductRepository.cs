@@ -15,6 +15,7 @@ public interface IProductRepository
     Task<Product?> GetByIdAsync(Guid id, CancellationToken ct);
     Task<IReadOnlyList<Product>> GetByCompanyIdAsync(Guid companyId, CancellationToken ct);
     Task<bool> CodeExistsAsync(Guid companyId, string code, Guid? ignoredProductId, CancellationToken ct);
+    Task<Product?> GetDeletedByCodeAsync(Guid companyId, string code, CancellationToken ct);
     Product Add(Product product);
     Product Update(Product product);
     Product Delete(Product product);

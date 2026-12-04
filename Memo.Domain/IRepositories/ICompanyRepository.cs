@@ -9,6 +9,7 @@ public interface ICompanyRepository
     Task<IReadOnlyList<Company>> GetByIdsIncludingDeletedAsync(IReadOnlyCollection<Guid> ids, CancellationToken ct);
     Task<Company?> GetByIdAsync(Guid id, CancellationToken ct);
     Task<Company?> GetByIdIncludingDeletedAsync(Guid id, CancellationToken ct);
+    Task<Company?> GetDeletedByNameAsync(string name, CancellationToken ct);
     Company Add(Company company);
     Company Update(Company company);
     Company Delete(Company company);

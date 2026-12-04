@@ -70,6 +70,17 @@ internal sealed class ProductRepository(AppDbContext context, IPaginationService
             ct);
     }
 
+    public Task<Product?> GetDeletedByCodeAsync(Guid companyId, string code, CancellationToken ct)
+    {
+        string normalizedCode = code.Trim().ToLower();
+        return context.Products
+            .IgnoreQueryFilters()
+            .Where(product => product.IsDeleted && product.CompanyId == companyId &&
+                product.Code.ToLower() == normalizedCode)
+            .OrderByDescending(product => product.DeletedAt)
+            .FirstOrDefaultAsync(ct);
+    }
+
     public Product Add(Product product)
     {
         context.Products.Add(product);

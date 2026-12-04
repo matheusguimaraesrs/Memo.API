@@ -31,6 +31,15 @@ internal sealed class CustomerRepository(AppDbContext context, IPaginationServic
             .FirstOrDefaultAsync(customer => customer.Id == id, ct);
     }
 
+    public Task<Customer?> GetDeletedByCnpjAsync(string cnpj, CancellationToken ct)
+    {
+        return context.Customers
+            .IgnoreQueryFilters()
+            .Where(customer => customer.IsDeleted && customer.Cnpj == cnpj)
+            .OrderByDescending(customer => customer.DeletedAt)
+            .FirstOrDefaultAsync(ct);
+    }
+
     public Customer Add(Customer customer)
     {
         context.Customers.Add(customer);

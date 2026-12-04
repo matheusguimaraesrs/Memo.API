@@ -16,7 +16,19 @@ internal sealed class CreateCustomerCommandHandler(
         Address address = AddressMapper.ToDomain(request.Address);
         Customer customer = new Customer(request.Name, request.Cnpj, request.Contact, address);
 
-        repository.Add(customer);
+        // Um registro idêntico excluído é restaurado em vez de duplicado.
+        Customer? deleted = await repository.GetDeletedByCnpjAsync(customer.Cnpj!, ct);
+        if (deleted is null)
+        {
+            repository.Add(customer);
+        }
+        else
+        {
+            deleted.Update(request.Name, request.Cnpj, request.Contact, address);
+            deleted.Restore();
+            customer = deleted;
+        }
+
         await unitOfWork.SaveChangesAsync(ct);
 
         return customer.Id;

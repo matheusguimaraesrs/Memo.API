@@ -66,6 +66,20 @@ public sealed class PriceTable : AuditableEntity
         }
     }
 
+    /// <summary>Traz de volta preços excluídos, para serem reaproveitados na próxima atualização.</summary>
+    public void RestoreItems(IReadOnlyCollection<PriceTableItem> deletedItems)
+    {
+        foreach (PriceTableItem item in deletedItems)
+        {
+            if (item.PriceTableId != Id)
+                throw new DomainException("O item pertence a outra tabela de preços.");
+            item.Restore();
+            // O EF pode já ter anexado o item à coleção ao carregá-lo.
+            if (!_items.Contains(item))
+                _items.Add(item);
+        }
+    }
+
     public PriceSchedule? FindSchedule(Guid productId)
     {
         PriceTableItem? item = _items.FirstOrDefault(entry => entry.ProductId == productId);
