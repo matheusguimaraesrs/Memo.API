@@ -3,6 +3,7 @@ using Memo.Domain.IRepositories;
 using Memo.Infra.Persistence;
 using Memo.Infra.Repositories;
 using Memo.Infra.Services;
+using Memo.Infra.Services.PriceTables;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -25,6 +26,7 @@ public static class DependencyInjection
         services.AddScoped<ICustomerRepository, CustomerRepository>();
         services.AddScoped<IProductRepository, ProductRepository>();
         services.AddScoped<IPriceTableRepository, PriceTableRepository>();
+        services.AddSingleton<IPriceTablePdfReader, PdfPigPriceTableReader>();
         services.AddScoped<ISaleRepository, SaleRepository>();
         services.AddScoped<IInstallmentRepository, InstallmentRepository>();
 

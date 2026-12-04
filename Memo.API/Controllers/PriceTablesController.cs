@@ -1,4 +1,5 @@
 using Memo.Application.Common.CQRS;
+using Memo.Application.Features.PriceTables.Commands.Import;
 using Memo.Application.Features.PriceTables.Commands.Save;
 using Memo.Application.Features.PriceTables.Queries.GetByCompany;
 using Microsoft.AspNetCore.Mvc;
@@ -15,6 +16,22 @@ public sealed class PriceTablesController(IMediator mediator) : ControllerBase
     public async Task<IActionResult> Get(Guid companyId, CancellationToken ct = default)
     {
         var result = await mediator.SendAsync(new GetPriceTableByCompanyQuery(companyId), ct);
+        return Ok(result);
+    }
+
+    [HttpPost("import")]
+    [RequestSizeLimit(6 * 1024 * 1024)]
+    [EndpointSummary("Importar a tabela de preços de um PDF")]
+    [EndpointDescription("Lê o PDF e devolve a prévia. Com apply=true, grava os produtos e a tabela da empresa.")]
+    public async Task<IActionResult> Import(
+        Guid companyId,
+        IFormFile file,
+        [FromQuery] bool apply = false,
+        CancellationToken ct = default)
+    {
+        using var content = new MemoryStream();
+        await file.CopyToAsync(content, ct);
+        var result = await mediator.SendAsync(new ImportPriceTableCommand(companyId, content.ToArray(), apply), ct);
         return Ok(result);
     }
 

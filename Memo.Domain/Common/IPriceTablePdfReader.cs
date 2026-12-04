@@ -1,0 +1,22 @@
+namespace Memo.Domain.Common;
+
+public sealed record ImportedProduct(
+    string Code,
+    string Line,
+    string Name,
+    decimal WeightKg,
+    IReadOnlyList<decimal> TierPrices,
+    decimal FullLoadPrice);
+
+public sealed record ImportedPriceTable(
+    string Name,
+    DateOnly ReferenceMonth,
+    IReadOnlyList<decimal> TierStartsKg,
+    IReadOnlyList<ImportedProduct> Products,
+    IReadOnlyList<string> Warnings);
+
+public interface IPriceTablePdfReader
+{
+    /// <summary>Lê uma tabela de preços em PDF. Lança DomainException se o layout não for reconhecido.</summary>
+    ImportedPriceTable Read(byte[] content);
+}
