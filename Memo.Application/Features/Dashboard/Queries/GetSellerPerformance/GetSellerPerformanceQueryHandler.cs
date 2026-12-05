@@ -7,7 +7,7 @@ using Memo.Domain.IRepositories;
 
 namespace Memo.Application.Features.Dashboard.Queries.GetSellerPerformance;
 
-/// <summary>Vendas faturadas e pedidos de cada vendedor no mês vigente, até hoje.</summary>
+/// <summary>Vendas faturadas, lucro e pedidos de cada vendedor, mês a mês, no ano corrente até hoje.</summary>
 internal sealed class GetSellerPerformanceQueryHandler(
     ISaleRepository saleRepository,
     IOrderRepository orderRepository,
@@ -16,35 +16,26 @@ internal sealed class GetSellerPerformanceQueryHandler(
 {
     public async Task<SellerPerformanceResponse> HandleAsync(GetSellerPerformanceQuery request, CancellationToken ct)
     {
-        DateOnly end = BusinessCalendar.Today;
-        DateOnly start = new(end.Year, end.Month, 1);
+        DateOnly today = BusinessCalendar.Today;
 
         IReadOnlyList<Sale> allSales = await saleRepository.GetAllWithBillingAsync(ct);
         IReadOnlyList<Order> allOrders = await orderRepository.GetAllAsync(ct);
 
-        Sale[] sales = allSales.Where(sale => !sale.IsCancelled && sale.Invoice is not null).ToArray();
-        ILookup<Guid, Sale> salesBySeller = sales.ToLookup(sale => sale.SellerId);
-        ILookup<Guid, Order> ordersBySeller = allOrders
-            .Where(order => IsBetween(DateOnly.FromDateTime(order.OrderDate), start, end))
-            .ToLookup(order => order.SellerId);
+        ILookup<Guid, Sale> salesBySeller = allSales
+            .Where(sale => !sale.IsCancelled)
+            .ToLookup(sale => sale.SellerId);
+        ILookup<Guid, Order> ordersBySeller = allOrders.ToLookup(order => order.SellerId);
 
         var totals = salesBySeller.Select(group => group.Key)
             .Union(ordersBySeller.Select(group => group.Key))
-            .Select(id =>
-            {
-                Sale[] billed = salesBySeller[id]
-                    .Where(sale => IsBetween(sale.Invoice!.BillingDate, start, end))
-                    .ToArray();
-                return new SellerPerformanceEntry(
-                    id,
-                    null,
-                    billed.Length,
-                    billed.Sum(sale => sale.Amount),
-                    ordersBySeller[id].Count(order => order.Status != OrderStatus.CANCELLED),
-                    ordersBySeller[id].Count(order => order.Status == OrderStatus.CANCELLED));
-            })
-            // Só aparece quem teve algum movimento no período.
-            .Where(entry => entry.Sales > 0 || entry.Orders > 0 || entry.CancelledOrders > 0)
+            .Select(id => new SellerPerformanceEntry(
+                id,
+                null,
+                Enumerable.Range(1, 12)
+                    .Select(month => ToMonth(month, today, salesBySeller[id], ordersBySeller[id]))
+                    .ToArray()))
+            // Só aparece quem teve algum movimento no ano.
+            .Where(entry => entry.Months.Any(HasActivity))
             .ToArray();
 
         Dictionary<Guid, string> names = totals.Length == 0
@@ -53,15 +44,39 @@ internal sealed class GetSellerPerformanceQueryHandler(
                 .ToDictionary(seller => seller.Id, seller => seller.Name);
 
         return new SellerPerformanceResponse(
-            end.Year,
-            end.Month,
+            today.Year,
+            today.Month,
             totals
                 .Select(entry => entry with { Name = names.GetValueOrDefault(entry.Id) })
-                .OrderByDescending(entry => entry.SalesAmount)
-                .ThenByDescending(entry => entry.Orders)
+                .OrderByDescending(entry => entry.Months[today.Month - 1].SalesAmount)
+                .ThenByDescending(entry => entry.Months.Sum(month => month.SalesAmount))
                 .ThenBy(entry => entry.Name)
                 .ToArray());
     }
 
-    private static bool IsBetween(DateOnly date, DateOnly from, DateOnly to) => date >= from && date <= to;
+    private static SellerMonthEntry ToMonth(int month, DateOnly today, IEnumerable<Sale> sales, IEnumerable<Order> orders)
+    {
+        DateOnly start = new(today.Year, month, 1);
+        DateOnly end = start.AddMonths(1).AddDays(-1);
+        if (end > today)
+            end = today;
+
+        bool InMonth(DateOnly date) => date >= start && date <= end;
+
+        Sale[] billed = sales
+            .Where(sale => sale.Invoice is not null && InMonth(sale.Invoice.BillingDate))
+            .ToArray();
+        Order[] placed = orders.Where(order => InMonth(DateOnly.FromDateTime(order.OrderDate))).ToArray();
+
+        return new SellerMonthEntry(
+            month,
+            billed.Length,
+            billed.Sum(sale => sale.Amount),
+            PaidCommission.Between(sales, start, end),
+            placed.Count(order => order.Status != OrderStatus.CANCELLED),
+            placed.Count(order => order.Status == OrderStatus.CANCELLED));
+    }
+
+    private static bool HasActivity(SellerMonthEntry month) =>
+        month.Sales > 0 || month.Profit > 0 || month.Orders > 0 || month.CancelledOrders > 0;
 }

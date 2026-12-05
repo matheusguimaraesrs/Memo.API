@@ -40,17 +40,33 @@ public sealed class GetSellerPerformanceQueryHandlerTests
         result.Year.Should().Be(today.Year);
         result.Month.Should().Be(today.Month);
         result.Sellers.Select(entry => entry.Name).Should().Equal("Bruno", "Ana");
-        result.Sellers[0].SalesAmount.Should().Be(500m);
-        result.Sellers[1].SalesAmount.Should().Be(200m);
-        result.Sellers[1].Sales.Should().Be(1);
+        result.Sellers[0].Months[today.Month - 1].SalesAmount.Should().Be(500m);
+        result.Sellers[1].Months[today.Month - 1].SalesAmount.Should().Be(200m);
+        result.Sellers[1].Months[today.Month - 1].Sales.Should().Be(1);
     }
 
     [Fact]
-    public async Task HandleAsync_LeavesOutSellersWithoutActivityInTheCurrentMonth()
+    public async Task HandleAsync_CountsProfitInTheMonthOfThePayment()
     {
         DateOnly today = BusinessCalendar.Today;
-        Sale previousMonth = BilledSale(Guid.NewGuid(), 100m, today.AddDays(-today.Day));
-        sales.GetAllWithBillingAsync(Arg.Any<CancellationToken>()).Returns(new[] { previousMonth });
+        Sale sale = BilledSale(Guid.NewGuid(), 500m, today);
+        sale.Installments.Single().MarkAsPaid(DateTimeOffset.UtcNow);
+        sales.GetAllWithBillingAsync(Arg.Any<CancellationToken>()).Returns(new[] { sale });
+
+        SellerPerformanceResponse result = await Handle();
+
+        IReadOnlyList<SellerMonthEntry> months = result.Sellers.Single().Months;
+        months.Should().HaveCount(12);
+        months[today.Month - 1].Profit.Should().Be(50m);
+        months.Sum(month => month.Profit).Should().Be(50m);
+    }
+
+    [Fact]
+    public async Task HandleAsync_LeavesOutSellersWithoutActivityInTheCurrentYear()
+    {
+        DateOnly today = BusinessCalendar.Today;
+        Sale previousYear = BilledSale(Guid.NewGuid(), 100m, today.AddYears(-1));
+        sales.GetAllWithBillingAsync(Arg.Any<CancellationToken>()).Returns(new[] { previousYear });
 
         SellerPerformanceResponse result = await Handle();
 
